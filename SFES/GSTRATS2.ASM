@@ -2795,7 +2795,14 @@ framescalevecs
 	stz	y1	
 
 	
-	lda	framerate
+	lda	framer		; Elapsed video ticks, including the transfer wait.
+	bne	.haveticks
+	lda	#1
+.haveticks
+	cmp	#9			; Avoid a lateral jump after an unusually long stall.
+	bcc	.scaleticks
+	lda	#8
+.scaleticks
 	sta	tpx
 
 	phx
@@ -9226,9 +9233,16 @@ noexit2xaff
 
 loaddata
 	a16
-	loadmem
+	loadmem		; Consume the original two-byte SRAM slot.
+	a8
+	IFNE	fast
+	lda	#1
+	ELSEIF
+	and	#1
+	ENDC
 	sta	superfx2
-	sta	m_clsr ; SUNLITFIX make sure chip speed is applied as desired after pregame menu
+	sta	m_clsr
+	a16
 
 	loadmem
 	sta	nobgmode

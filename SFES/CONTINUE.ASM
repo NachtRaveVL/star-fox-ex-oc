@@ -3372,7 +3372,9 @@ c11xa
 .nochange2222
 	jmp	donerightxa
 c12xa
+	IFEQ	fast
 	turnonoff	superfx2
+	ENDC
 	jmp	donerightxa
 
 c13xa
@@ -3640,7 +3642,9 @@ d11xaa
 	jmp	doneleftxa
 
 d12xaa
+	IFEQ	fast
 	turnonoff	superfx2
+	ENDC
 	jmp	doneleftxa	
 
 d13xaa

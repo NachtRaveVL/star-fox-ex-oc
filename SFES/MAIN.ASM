@@ -1765,6 +1765,7 @@ dopause	php
 	jsr	set_c_type_main
 	bra	.norevert
 .norevert
+	stz	framec		; Discard the time spent waiting for Start to be released.
 	stz	contmem
 	IFNE	MSU1
 	LDA #audiostate_repeat

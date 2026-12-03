@@ -38,9 +38,6 @@
 
 transfer_l
 	a8i16
-	lda	framec
-	sta	framer
-	stz	framec
 .notfinished
 	lda	trans_flag
 	bne	.notfinished
@@ -111,11 +108,13 @@ transfer_l
 	bne	.skip
 	inc	noirqbit3
 .skip
+	jsr	sampleframe
 	lda	freezestrats
 	bit	#2
 	lbne	changeobjs
 	bit	#1
 	lbne	stratsfrozen
+	jsr	accumulatevisualtime
 
 
 	IFNE	debuginfo2
@@ -305,8 +304,6 @@ stratsfrozen
 	a8
 	lda	ntscpalswap
 	beq	.ntscstuff
-	lda	framec
-	sta	framerate
 	lda	framecount
 	clc
 	adc	framer
@@ -324,8 +321,6 @@ stratsfrozen
 	sta	framecount
 	bra	.noreset
 .ntscstuff
-	lda	framec
-	sta	framerate
 	lda	framecount
 	clc
 	adc	framer
@@ -476,6 +471,111 @@ stratsfrozen
 
 
 
+; Sample after the transfer waits. The IRQ increments framec.
+	shorta
+sampleframe
+	php
+	sei
+	lda	framec
+	sta	framer
+	stz	framec
+	plp
+	rts
+
+accumulatevisualtime
+	lda	framer
+	cmp	#9
+	bcc	.add
+	lda	#8		; Bound catch-up after a transition or long pause.
+.add	clc
+	adc	visualfrac
+	cmp	#19		; Two render intervals plus the remainder.
+	bcc	.store
+	lda	#18
+.store	sta	visualfrac
+	rts
+
+; One visual tick per three video ticks, as in SF1 OC. Render-only
+; transfers can accumulate time without advancing the strategies.
+visualclock
+	stz	visualticks
+	lda	visualfrac
+.divide
+	cmp	#3
+	bcc	.ready
+	sbc	#3
+	inc	visualticks
+	bra	.divide
+.ready
+	sta	visualfrac
+	rts
+
+advancevisualclock_l
+	jsr	sampleframe
+	jsr	accumulatevisualtime
+	jsr	visualclock
+	rtl
+
+viewfloat_tick_l
+	php
+	a16
+	lda	visualticks
+	and	#$ff
+	asl	a
+	clc
+	adc	viewfloatptr
+	cmp	#viewfloattab_len
+	bcc	.store
+	sbc	#viewfloattab_len
+.store
+	sta	viewfloatptr
+	plp
+	rtl
+
+rollfloat_tick_l
+	php
+	a8
+	lda	visualticks
+	clc
+	adc	player_Zrotfloatptr
+	cmp	#pZrotfloattab_len
+	bcc	.store
+	sbc	#pZrotfloattab_len
+.store
+	sta	player_Zrotfloatptr
+	plp
+	rtl
+
+playershake_tick_l
+	php
+	ai16
+	phy
+	lda	visualticks
+	and	#$ff
+	tay
+	beq	.done
+.step
+	lda	player_zshake
+	nega
+	clc
+	adc	player_zshakeV
+	sta	player_zshakeV
+	clc
+	adc	player_zshake
+	sta	player_zshake
+	asra
+	asra
+	nega
+	clc
+	adc	player_zshake
+	sta	player_zshake
+	dey
+	bne	.step
+.done
+	ply
+	plp
+	rtl
+
 	shorta
 	longi
 transswap_l	jsr	transswap
@@ -521,6 +621,7 @@ transswap
 ;-----------------------------------------------------------------------
 
 dostrats
+	jsr	visualclock
  	incw	gameframe
 	incw	frametemp
 	phb

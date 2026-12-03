@@ -51,7 +51,7 @@ git clone https://github.com/NachtRaveVL/star-fox-ex-oc.git
 
 The root provides `1build.cmd`, `BUILD.BAT`, `BLDSG.BAT`, and other build scripts. Use the supplied DOSBox-X workflow and inspect configuration such as `SFES/VARS.INC` and command-line build flags before selecting a hardware or emulator build.
 
-**Do not assume that the upstream release scripts are already configured for a finished 26 MHz OC release.** Validate the generated ROM and the intended cartridge configuration before distribution or hardware use.
+The default OC profile is intended for 33 MHz GSU-2.
 
 ### Uploading to SNES with SD2SNES / FXPAK Pro
 

@@ -10,9 +10,13 @@ startboot	disable
 	stz	msu_volume	; silence the chip if the game was reset
 	stz	msu_control
 	ENDC
-	a16
-	lda	#cfgr_ms1+cfgr_noirq	;HighSpeed Multiply (MS1) ON
+	lda	#cfgr_noirq+fastmultiply*cfgr_ms1
 	sta	m_cfgr
+	IFNE	fast
+	lda	#1
+	sta	m_clsr
+	ENDC
+	a16
 	lda	resetval
 	cmp	#$7F7F
 	lbeq	continueboot

@@ -108,7 +108,11 @@ abort_vn
 	db	"01"			; Maker Code
 	db	"SFEX"			; Game Code
 	db	0,0,0,0,0,0,0		; Fixed Value
-	db	6			; Expansion RAM Size (5 = 32kbyte, 6 = 64kbyte)
+	IFNE	SUPERFX3
+	db	6			; Original FX3 expansion RAM size
+	ELSEIF
+	db	7			; Persist both GSU SRAM banks, including settings at $71F000.
+	ENDC
 	db	0			; Special Version
 	IFNE	RUMBLE
 	db	'R'				; Cartridge Type (Sub-number)
@@ -120,15 +124,13 @@ abort_vn
 	org	$00ffc0,$7fc0
 
 ;		"---------------------"  line name up with these quotes
-	db	"STAR FOX EX          "
+	db	"STAR FOX EX OC       "
 
 	; hardware info
-	IFNE	FASTROM 
-	; I would set the FastROM map flag but a lot of people still use older versions of SNES9x,
-	; so I'll leave this be for compatibility - SL
-	db	$30			; Map Mode (20 = SlowROM, 30 = FastROM) LoROM
+	IFNE	SUPERFX3
+	db	$30			; FX3 header
 	ELSEIF
-	db	$20			; Map Mode (20 = SlowROM, 30 = FastROM) LoROM
+	db	$20			; GSU-2 header for older emulators
 	ENDC
 
 	IFNE	SUPERFX3

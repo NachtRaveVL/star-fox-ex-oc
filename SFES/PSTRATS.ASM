@@ -3905,6 +3905,11 @@ playermove_srou
 				 
 ;	s_limit_alvar		B,x,al_speed,minPspeed,maxPspeed
 
+	s_test_var		B,pshipflags,#psf_Lwingcoll!psf_Rwingcoll
+	s_bne			.npsc
+	jsl	playershake_tick_l
+.npsc
+
 	s_limit_var		W,plrotz,-$600,$600					;Limits world Z rotation
 	
 	
@@ -3946,16 +3951,13 @@ playermove_srou
 ; Zrot float	
 
 	s_jmpNOT_varAND		B,playerflymode,#pfm_wobble,.nwob
+	jsl	rollfloat_tick_l
 	s_jmpNOT_varAND		B,pshipflags,#psf_brkLwing!psf_brkRwing,.nbrkwingzr
 	s_set_var2vartab	B,B,B,player_Zrotfloat,player_Zrotfloatptr,pZrotfloattab
 	s_brl			.vcont
 .nbrkwingzr 	s_set_var2vartab	B,B,B,player_Zrotfloat,player_Zrotfloatptr,pZrotfloattab,-1
 .vcont
 	s_add_alvar		B,x,al_rotz,player_Zrotfloat
-	s_add_var		B,player_Zrotfloatptr,#1
-	s_jmp_varNE		B,player_Zrotfloatptr,#pZrotfloattab_len,.pfzptrok
-	s_set_var		B,player_Zrotfloatptr,#0
-.pfzptrok
 .nwob
 
 
@@ -3977,34 +3979,6 @@ playermove_srou
 ;---------------------------------------------------------------
 
 
-	s_test_var		B,pshipflags,#psf_Lwingcoll!psf_Rwingcoll
-	s_bne			.npsc
-	a16
-	lda			player_zshake
-	nega
-	clc
-	adc			player_zshakeV
-	sta			player_zshakeV
-	
-	clc
-	adc			player_zshake
-	sta			player_zshake
-
-
-	lda			player_zshake
-	asra
-	asra
-	nega
-	clc
-	adc			player_Zshake
-	sta			player_Zshake	
-
-
-	a8
-
-
-
-.npsc
 ;----------------------------------------------------
 ; HUD rotation
 

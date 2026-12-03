@@ -1,10 +1,12 @@
 pal				equ	0
-SUPERFX3		equ 1
-	IFNE	SUPERFX3
-FASTROM		equ	1		; GSU3 ONLY
-	ELSEIF
-FASTROM		equ	0
-	ENDC
+; GSU-2 OC is the default. FX3 uses a separate register map.
+SUPERFX3		equ	0
+; Upper-bank CPU execution requires matching cartridge ROM mapping.
+FASTROM		equ	1
+; Lock out the in-game clock divider toggle when building for overclocking.
+fast			equ	1
+; Set to 0 if the target requires standard multiplier speed at full clock.
+fastmultiply		equ	1
 ;HARDWARE		equ	0		; set by command line
 ;newmugshots	equ	1		; set by command line
 RUMBLE			equ	1

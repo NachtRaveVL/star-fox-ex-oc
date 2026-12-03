@@ -1786,7 +1786,11 @@ nanmodetext
 
 superfx2text
 	dw	0
+	IFNE	fast
+	db	"FULL-SPEED SUPER FX"
+	ELSEIF
 	db	"21.4 MHZ SUPER FX"
+	ENDC
 	dw	0
 
 mtinstruct2

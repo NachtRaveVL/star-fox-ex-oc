@@ -203,7 +203,7 @@ ktest4		equ 16
 ktest5		equ 32
 
 	alc	openalcdontuse,2
-	alc	framerate,1
+	alc	visualfrac,1	; Video ticks pending at the next strategy update.
 	alc	viewfloatptr,2
 	alc	viewfloatX,2
 	alc	viewfloatY,2

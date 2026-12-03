@@ -14,10 +14,8 @@ LOPTS=-b30 -h1024 -t7d -z
 # ROM Extender
 EXTEND=EXTEND
 # Extended size in Mbits, byte to pad with
-# For GSU-1/GSU-2
-#EXTOPS= 16 ff
-# For GSU-3
-EXTOPS= 32 ff
+# INCBINS.ASM checks that the complete EX payload fits in 2 MiB.
+EXTOPS= 16 ff
 
 # Checksum Fixer
 CHECK=SFCHECK

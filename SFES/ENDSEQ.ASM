@@ -408,6 +408,7 @@ endtrans	a8i16
 
 dostratlist	php
 	a8i16
+	jsl	advancevisualclock_l
 	incw	gameframe
 
 	phb
