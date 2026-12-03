@@ -1012,6 +1012,9 @@ analoguent	equ	11	; Analogue NT
 	include	dalcs.inc
 	include	ealcs.inc
 	alc	visualticks,1	; Elapsed visual ticks for the current strategy update.
+	alc	pendingframeticks,1	; Video ticks collected across render-only transfers.
+	alc	stratframeticks,1	; Video ticks consumed by this full strategy update.
+	alc	renderframeticks,1	; Elapsed video ticks for the current rendered frame.
 
 	IFGT	wmempt-$2000
 	printf	"%n%nTOO MANY ALCS USED%n%n"

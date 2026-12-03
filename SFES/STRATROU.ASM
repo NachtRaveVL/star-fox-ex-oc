@@ -535,6 +535,172 @@ addalvecs_l
 	rtl
 
 
+; The laser and beam constructors supply a lifetime in reference steps.
+; Convert it once to video ticks before the first movement update.
+	shorta
+	longi
+initlasertime_l
+	lda	al_count,x
+	asl	a
+	clc
+	adc	al_count,x
+	sta	al_count,x
+	rtl
+
+; Return carry set when the shot expires. EX's last visible and hittable
+; position precedes removal by one reference step, so clip the final move
+; to that position and leave the shot alive through the collision pass.
+movelaser_l
+	lda	al_count,x
+	sec
+	sbc	#3
+	beq	.expired
+	bcc	.expired
+	cmp	stratframeticks
+	bcc	.move
+	lda	stratframeticks
+	beq	.active
+.move
+	pha
+	lda	al_count,x
+	sec
+	sbc	1,s
+	sta	al_count,x
+	pla
+	cmp	#3
+	beq	.reference
+
+	; Preserve the strategy scratch used by the signed displacement scaler.
+	php
+	phy
+	a16
+	and	#$ff
+	tay
+	lda	x1
+	pha
+	lda	y1
+	pha
+	lda	tpa
+	pha
+	lda	tpx
+	pha
+	sty	tpx
+
+	lda	al_vx,x
+	jsr	scalelaserdelta
+	clc
+	adc	al_worldx,x
+	sta	al_worldx,x
+
+	lda	al_vy,x
+	jsr	scalelaserdelta
+	clc
+	adc	al_worldy,x
+	sta	al_worldy,x
+
+	lda	al_vz,x
+	jsr	scalelaserdelta
+	clc
+	adc	al_worldz,x
+	sta	al_worldz,x
+
+	pla
+	sta	tpx
+	pla
+	sta	tpa
+	pla
+	sta	y1
+	pla
+	sta	x1
+	ply
+	plp
+	shorta
+	bra	.active
+.reference
+	jsl	addalvecs_l
+.active
+	clc
+	rtl
+.expired
+	sec
+	rtl
+
+; Signed A times the elapsed video ticks in tpx, divided by three.
+; Keep the full 24-bit product, then divide its two base-256 parts.
+scalelaserdelta
+	longa
+	cmp	#0
+	bne	.nonzero
+	rts
+.nonzero
+	php
+	sei			; Keep the hardware multiply/divide sequence atomic.
+	bpl	.positive
+	nega
+.positive
+	sta	x1
+	a8
+	sta.l	wrmpya
+	lda	tpx
+	sta.l	wrmpyb
+	nop
+	nop
+	nop
+	nop
+	a16
+	lda.l	rdmpylr
+	sta	y1
+	a8
+	lda	x1+1
+	sta.l	wrmpya
+	lda	tpx
+	sta.l	wrmpyb
+	a16
+	lda	y1
+	xba
+	and	#$00ff
+	sta	tpa
+	lda.l	rdmpylr
+	clc
+	adc	tpa
+	sta.l	wrdivl
+	a8
+	lda	#3
+	sta.l	wrdivb
+	a16
+	lda	y1
+	and	#$00ff
+	sta	x1
+	nop
+	lda.l	rddivlr
+	xba
+	and	#$ff00
+	sta	tpa
+	lda.l	rdmpylr
+	xba
+	ora	x1
+	sta.l	wrdivl
+	a8
+	lda	#3
+	sta.l	wrdivb
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	a16
+	lda.l	rddivlr
+	clc
+	adc	tpa
+	plp
+	bpl	.zero
+	nega
+.zero
+	rts
+
 ;*****************************************************************************
 ;* find_object
 ;*

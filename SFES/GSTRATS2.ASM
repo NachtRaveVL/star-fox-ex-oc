@@ -4021,7 +4021,7 @@ send_message_l
 	stz	msg_count12	; SUNLITNOTE this keeps sfx from face2 from overriding face1
 	stz	msg_count22
 
-	lda	#50
+	lda	#50*3		; Message lifetime in video ticks.
 	sta	msg_count1
 	stz	msg_count2
 .finished
@@ -4076,7 +4076,7 @@ send_message2_l
 	inx
 	stx	friends_msg
 
-	lda	#50
+	lda	#50*3		; Message lifetime in video ticks.
 	sta	msg_count1
 	stz	msg_count2
 .finished
@@ -4128,7 +4128,7 @@ send_messagex_l
 	inx
 	stx	friends_msg2
 
-	lda	#50
+	lda	#50*3		; Message lifetime in video ticks.
 	sta	msg_count12
 	stz	msg_count22
 .finished
@@ -4183,7 +4183,7 @@ send_messagex2_l
 	inx
 	stx	friends_msg2
 
-	lda	#50
+	lda	#50*3		; Message lifetime in video ticks.
 	sta	msg_count12
 	stz	msg_count22
 .finished
@@ -4195,6 +4195,32 @@ send_messagex2_l
 	rtl
 
 openingframes	=	5
+openingticks	=	openingframes*3
+
+; A holds elapsed transition ticks. Select the portrait cell for this
+; point in the original five-step opening or closing animation.
+commportraitframe
+	i16
+	phx
+	a16
+	and	#$ff
+	tax
+	a8
+	lda.l	commframes,x
+	plx
+	rts
+
+commframes
+	db	0,0,0,1,1,1,2,2,2,3,3,3,4,4,4
+
+; Subtract this rendered frame's time from an 8-bit timer.
+commcountdown
+	sec
+	sbc	renderframeticks
+	bcs	.ready
+	lda	#0
+.ready
+	rts
 
 friends_messages_l
 	php
@@ -4205,7 +4231,7 @@ friends_messages_l
 	lbeq	.closedown
 
 	lda	msg_count2
-	cmp	#openingframes
+	cmp	#openingticks
 	lbcc	.openup
 
 	jsl	random_l
@@ -4218,7 +4244,7 @@ friends_messages_l
 	sta	x1
 
 	lda	msg_count1
-	cmp	#30
+	cmp	#30*3
 	bcs	.normanim
 	stz	x1
 .normanim
@@ -4231,7 +4257,9 @@ friends_messages_l
 	adc	x1
 .doit
 	jsr	displayface
-	dec	msg_count1
+	lda	msg_count1
+	jsr	commcountdown
+	sta	msg_count1
 	bne	.nosound
 	trigse	$64
 .nosound
@@ -4342,17 +4370,26 @@ friends_messages_l
 	bra	.finished
 .closedown
 	lda	msg_count2
-	dec	a
-	bmi	.finished
+	beq	.finished
+	jsr	commcountdown
 	sta	msg_count2
+	cmp	#openingticks
+	bcc	.drawportrait
+	lda	#openingticks-1
+.drawportrait
+	jsr	commportraitframe
 	jsr	displayface
 	bra	.finished
 .openup
+	jsr	commportraitframe
 	jsr	displayface
-	inc	msg_count2
 	lda	msg_count2
-	cmp	#openingframes
-	bcc	.finished
+	clc
+	adc	renderframeticks
+	cmp	#openingticks
+	bcc	.storeopening
+	lda	#openingticks
+	sta	msg_count2
 	lda	whichfriend
 	and	#127
 	asl	a
@@ -4365,6 +4402,9 @@ friends_messages_l
 	a8
 	lda.l	facesounds,x
 	trigse	a
+	bra	.finished
+.storeopening
+	sta	msg_count2
 
 .finished
 	plp
@@ -4401,7 +4441,7 @@ friends_messages2_l
 	lbeq	.closedown
 
 	lda	msg_count22
-	cmp	#openingframes
+	cmp	#openingticks
 	lbcc	.openup
 
 	jsl	random_l
@@ -4414,7 +4454,7 @@ friends_messages2_l
 	sta	x1
 
 	lda	msg_count12
-	cmp	#30
+	cmp	#30*3
 	bcs	.normanim
 	stz	x1
 .normanim
@@ -4427,7 +4467,9 @@ friends_messages2_l
 	adc	x1
 .doit
 	jsr	displayface2
-	dec	msg_count12
+	lda	msg_count12
+	jsr	commcountdown
+	sta	msg_count12
 	bne	.nosound
 	trigse	$64
 .nosound
@@ -4538,17 +4580,26 @@ friends_messages2_l
 	bra	.finished
 .closedown
 	lda	msg_count22
-	dec	a
-	bmi	.finished
+	beq	.finished
+	jsr	commcountdown
 	sta	msg_count22
+	cmp	#openingticks
+	bcc	.drawportrait
+	lda	#openingticks-1
+.drawportrait
+	jsr	commportraitframe
 	jsr	displayface2
 	bra	.finished
 .openup
+	jsr	commportraitframe
 	jsr	displayface2
-	inc	msg_count22
 	lda	msg_count22
-	cmp	#openingframes
-	bcc	.finished
+	clc
+	adc	renderframeticks
+	cmp	#openingticks
+	bcc	.storeopening
+	lda	#openingticks
+	sta	msg_count22
 	lda	whichfriend2
 	and	#127
 	asl	a
@@ -4561,6 +4612,9 @@ friends_messages2_l
 	a8
 	lda.l	facesounds2,x
 	trigse	a
+	bra	.finished
+.storeopening
+	sta	msg_count22
 
 .finished
 	plp

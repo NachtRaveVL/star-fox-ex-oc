@@ -169,6 +169,14 @@ pblackshapes	def_playership	Bmyship_4,Bmyship_r,Bmyship_l,Bmyship_b
 	
 ;---------custom weapon fire code------------------
 dofireplease_l
+	lda	firedelay		; Other shooters have their own cooldowns.
+	pha
+	jsr	dofireplease
+	pla
+	sta	firedelay
+	rtl
+
+dofireplayer_l
 	jsr	dofireplease
 	rtl
 
@@ -5240,6 +5248,7 @@ elaser2die_strat
 Pbeam_Istrat 			
 	s_start_strat
 	s_set_strat		x,Pbeam_strat
+	jsl	initlasertime_l
 	s_copy_alvar2alvar	B,x,al_rotx,x,al_sbyte1
 	s_copy_alvar2alvar	B,x,al_roty,x,al_sbyte2
 
@@ -5263,6 +5272,7 @@ Pbeam_strat
 Pelaser_Istrat 			
 	s_start_strat
 	s_set_strat		x,Pelaser_strat
+	jsl	initlasertime_l
 	s_copy_alvar2alvar	B,x,al_rotx,x,al_sbyte1
 	s_copy_alvar2alvar	B,x,al_roty,x,al_sbyte2
 
@@ -5280,10 +5290,8 @@ Pelaser_strat
 	s_remove_ifplayerdead	x
 .bd
 	s_clr_alsflag		x,colldisable
-	
-	s_add_vecs2pos		x
-
-	s_decbne_lifecnt	x,.lnd
+	jsl	movelaser_l
+	bcc	.lnd
 	s_remove_obj		x
 ;	dec			numplasers
 	s_end_strat

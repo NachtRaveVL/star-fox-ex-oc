@@ -480,26 +480,32 @@ sampleframe
 	sta	framer
 	stz	framec
 	plp
+	cmp	#9
+	bcc	.sampled
+	lda	#8		; Bound catch-up after a transition or long pause.
+.sampled
+	sta	renderframeticks
 	rts
 
 accumulatevisualtime
-	lda	framer
-	cmp	#9
-	bcc	.add
-	lda	#8		; Bound catch-up after a transition or long pause.
-.add	clc
-	adc	visualfrac
-	cmp	#19		; Two render intervals plus the remainder.
+	lda	renderframeticks
+	clc
+	adc	pendingframeticks
+	cmp	#17		; At most two render intervals before a full update.
 	bcc	.store
-	lda	#18
-.store	sta	visualfrac
+	lda	#16
+.store	sta	pendingframeticks
 	rts
 
 ; One visual tick per three video ticks, as in SF1 OC. Render-only
 ; transfers can accumulate time without advancing the strategies.
 visualclock
 	stz	visualticks
-	lda	visualfrac
+	lda	pendingframeticks
+	sta	stratframeticks
+	stz	pendingframeticks
+	clc
+	adc	visualfrac
 .divide
 	cmp	#3
 	bcc	.ready

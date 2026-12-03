@@ -3797,31 +3797,30 @@ playermove_srou
 
 	s_jmp_varNOTZERO	B,player_rollZvel,.nroll
 
-	s_beqdec_var		B,player_rolldelay,.lragain
+	lda	player_rolldelay
+	beq	.lragain
+	sec
+	sbc	stratframeticks
+	bcs	.rollwindow
+	stz	player_rolldelay
+	bra	.lragain
+.rollwindow
+	sta	player_rolldelay
 	s_jmp_anyLRkeyup	.nroll
 	s_jmp_anyLRkeydown	.nroll,last
+	stz	player_rolldelay
 	s_set_var		B,player_rollZvel,#-32	
 	s_set_var		B,player_rollZoff,#0
 	s_jmp_keyup		left,.isright
 	s_set_var		B,player_rollZvel,#32	
 	s_set_var		B,player_rollZoff,#0
 .isright
+	bra	.nroll
 .lragain
 	s_jmp_anyLRkeyup	.nroll
-	a8
-	lda	fpsspeed
-	cmp	#1
-	beq	.30
-	cmp	#2
-	beq	.60
-	s_set_var		B,player_rolldelay,#5
-	bra	.nroll
-.30
-	s_set_var		B,player_rolldelay,#7
-	bra	.nroll
-.60
-	s_set_var		B,player_rolldelay,#10
-;	bra	.nroll
+	s_jmp_anyLRkeydown	.nroll,last
+	lda	#5*3		; Five reference steps for a fresh tap.
+	sta	player_rolldelay
 
 .nroll
 
@@ -4137,8 +4136,14 @@ playerfire_srou
 .noscope
 
 
-	s_decbne_var		B,specialdelay,.npfa
-	s_set_var		B,specialdelay,#1
+	lda	specialdelay
+	sec
+	sbc	visualticks
+	bcs	.bombcooldown
+	lda	#0
+.bombcooldown
+	sta	specialdelay
+	lbne	.npfa
 	a8
 	lda	scopemode
 	beq	.nob
@@ -4152,14 +4157,17 @@ playerfire_srou
 	s_jmp_lastkeydown	a,.nogodnukes
 	lda	godmode
 	beq	.nogodnukes ;if god mode off, skip
-	s_set_var		B,specialdelay,#4
-	trigse			$31
+	jsr	.launchbomb
+	lbcc	.npfa
+	lda	newgameplus		; This mode uses a normal blast.
+	and	#1
+	bne	.godlaunched
 	lda	#1
 	sta	godnuke
-	s_weapon_pos		#0,#0,#80>>weapon_scale
-	s_weapon_rot		#0,#0
-	s_fire_weapon		x,NUKE,.npfa
-	s_set_alvar		B,y,al_sbyte4,#2	
+.godlaunched
+	lda	#4
+	sta	specialdelay
+	trigse			$31
 	jmp	.npfa
 .nogodnukes
 	lda	mousemode
@@ -4181,28 +4189,32 @@ playerfire_srou
 	lda	godmode
 	bne	.godmodeb ;if god mode on, set bomb delay to 1
 
-	s_set_var		B,specialdelay,#20
-	s_beqdec_var		W,specwepcntone,.npfa
-	bra		.donegodmode
+	a16
+	lda	specwepcntone
+	a8
+	beq	.npfa
+	jsr	.launchbomb
+	bcc	.npfa
+	a16
+	dec	specwepcntone
+	a8
+	lda	#20
+	bra	.commitbomb
 .godmodeb
+	jsr	.launchbomb
+	bcc	.npfa
 	lda	madtrucker
 	bne	.nogodmode
-	s_set_var		B,specialdelay,#4
-	bra	.donegodmode
+	lda	#4
+	bra	.commitbomb
 .nogodmode
-	s_set_var		B,specialdelay,#10
-.donegodmode	
-
-
+	lda	#10
+.commitbomb
+	sta	specialdelay
 	trigse			$31
 	IFNE	RUMBLE
 	s_queue_rumble	2,2,5
 	ENDC
-
-	s_weapon_pos		#0,#0,#80>>weapon_scale
-	s_weapon_rot		#0,#0
-	s_fire_weapon		x,NUKE,.npfa
-	s_set_alvar		B,y,al_sbyte4,#2
 
 ;	ldy			pcboxobj_B
 ;	s_set_alvar		B,y,al_hp,#0
@@ -4234,12 +4246,23 @@ playerfire_srou
 	s_jmp_keyup		y,.resetfirecnt
 
 .goaheadandfire
-	s_decbne_var		B,firedelay,.npfy
-
+	lda	firedelay
+	beq	.cooldownready		; A fresh press can fire immediately.
+	lda	stratframeticks
+	sec
+	sbc	firedelay
+	bcs	.cooldownready
+	nega
+	sta	firedelay
+	bra	.npfy
+.cooldownready
+	pha				; Keep any elapsed time beyond the old deadline.
 	lda	rapidfire
 	and	#1
 	bne	.continuenow
-	s_beqdec_var		B,firecnt,.npfy
+	lda	firecnt
+	beq	.burstspent
+	dec	firecnt
 ;------------------------------------------------------------
 .continuenow
 	lda		weaponnumberpone
@@ -4259,12 +4282,27 @@ playerfire_srou
 .okies
 	sta	weaponnumber
 .norandom
-	jsl		dofireplease_l ;fire code moved to gstrats
-	bra		.npfy
+	jsl		dofireplayer_l
+	lda	firedelay		; Convert the weapon's delay to video ticks.
+	asl	a
+	clc
+	adc	firedelay
+	sec
+	sbc	1,s
+	bcs	.storecooldown
+	lda	#0
+.storecooldown
+	sta	firedelay
+	pla
+	bra	.npfy
+.burstspent
+	pla
+	stz	firedelay
+	bra	.npfy
 ;------------------------------------------------------------
 .resetfirecnt
 	s_set_var		B,firecnt,#3
-	s_set_var		B,firedelay,#1
+	stz	firedelay
 
 .npfy
 .noresetfc
@@ -4280,6 +4318,17 @@ playerfire_srou
 
 ;---------------------------------------------
 
+	rts
+
+.launchbomb
+	s_weapon_pos		#0,#0,#80>>weapon_scale
+	s_weapon_rot		#0,#0
+	s_fire_weapon		x,NUKE,.launchfailed
+	s_set_alvar		B,y,al_sbyte4,#2
+	sec
+	rts
+.launchfailed
+	clc
 	rts
 
 deadplayerstrat
