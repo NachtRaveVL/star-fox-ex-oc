@@ -3255,9 +3255,24 @@ playermove_srou
 
 
 ;--------------------------------------
-; boost decrement
-	s_jmp_alvarZERO		B,x,al_Sbyte5,.dtsi
-	s_decbne_alvar		B,x,al_sbyte5,.dtsi
+; Boost and brake duration use the reference clock. The mouse also
+; uses this byte for its trigger-swap states, which advance one at a time.
+	lda	al_sbyte5,x
+	beq	.dtsi
+	lda	mousemode
+	beq	.throttletick
+	dec	al_sbyte5,x
+	bra	.throttlestate
+.throttletick
+	lda	al_sbyte5,x
+	sec
+	sbc	visualticks
+	bcs	.throttlestore
+	lda	#0
+.throttlestore
+	sta	al_sbyte5,x
+.throttlestate
+	bne	.dtsi
 	s_and_var		B,pshipflags2,#~(psf2_boosting!psf2_braking)
 .dtsi
 
@@ -3280,7 +3295,12 @@ playermove_srou
 
 	lda			player_noctrlcnt
 	beq			.ctrl
-	dec			player_noctrlcnt
+	sec
+	sbc			visualticks
+	bcs			.locked
+	lda			#0
+.locked
+	sta			player_noctrlcnt
 	jmp			.no_pctrl
 .ctrl
 
@@ -3469,11 +3489,10 @@ playermove_srou
 
 
 .brake
-	s_or_var		B,pshipflags2,#psf2_braking
-
 	s_jmp_varAND	B,pshipflags2,#psf2_braking,.nosfxbrake
 	trigse			$33
 .nosfxbrake
+	s_or_var		B,pshipflags2,#psf2_braking
 	IFNE	RUMBLE
 	s_queue_rumble	1,1,5
 	ENDC
@@ -3920,6 +3939,11 @@ playermove_srou
 	s_add_alvar		B,x,al_rotz,player_zshake+1
 	s_add_alvar		B,x,al_rotz,player_zstratadd
 ;----------------------------------------------------------
+	; The roll and its recovery share the timing of the double-tap window.
+	lda	visualticks
+	lbeq	.zrdraw
+.zrstep
+	pha
 	s_jmp_varNOTZERO	B,player_rollZvel,.zroll
 	s_achase_var		B,player_rollZoff,#0,3
 	s_brl			.zrcont
@@ -3943,6 +3967,10 @@ playermove_srou
 .zrispl       	
 	s_sub_var		B,player_rollZvel,#2
 .zrcont
+	pla
+	dec	a
+	lbne	.zrstep
+.zrdraw
 	s_add_alvar		B,x,al_rotz,player_rollZoff
 
 	

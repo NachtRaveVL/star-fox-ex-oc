@@ -4687,6 +4687,10 @@ chickhmissile1_Istrat 			; relative to player speed.
 chickhmissile1_strat
 	s_start_strat
 
+	lda	visualticks
+	lbeq	.hold
+.step
+	pha
 
 ;	s_add_alvar		B,x,al_rotz,#20
 
@@ -4702,7 +4706,8 @@ chickhmissile1_strat
 	s_set_alsflag		x,sflag2
 .near				       
 	s_set_alsflag		x,colldisable
-	s_dec_lifecnt		x
+	dec	al_count,x
+	lbeq	.expired
 
 	s_jmp_lower		y,viewcy,.up
 	s_add_alvar		B,x,al_rotx,#2
@@ -4719,10 +4724,19 @@ chickhmissile1_strat
 ;	s_addgen_3dvecs		x,al_roty,al_rotx,al_sbyte3
 
 .cont
-	s_add_playerZ		x
 	s_add_vecs2pos		x
+	pla
+	dec	a
+	lbne	.step
+.hold
+	; Camera travel is applied once per strategy update.
+	s_add_playerZ		x
 	s_remove_offscn		x
 	s_brl			miss_end
+.expired
+	pla
+	s_remove_obj		x
+	s_end_strat
 
 
 ;*****************************************************************************

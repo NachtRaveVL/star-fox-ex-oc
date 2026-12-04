@@ -1485,18 +1485,44 @@ bossB_Istrat
 bossB_strat
 	s_start_strat
 
+	lda	visualticks
+	lbeq	.hold
+.step
+	pha
 	s_set_objtobeplayer	y
 	s_obj2obj_3dangle	x,y,al_roty,al_rotx,4
 
 	s_jmp_Zdistmore		x,y,#2500,.nstop
-	s_speedto		x,#0,1,bossBdodge_init
+	s_speedto		x,#0,1,.dodge
 .nstop
-bossB_cont3
+	jsr	bossBvec_srou
+	jsr	bossBtrail_srou
+	pla
+	dec	a
+	lbne	.step
+.hold
+	s_brl	bossB_cont2
+.dodge
+	pla
+	s_brl	bossBdodge_init
+
+bossBvec_srou
 	s_gen_3dvecs	x,al_roty,al_rotx,al_speed
-
 	s_add_vecs2pos	x
-bossB_cont
+	rts
 
+bossB_cont3
+	jsr	bossBvec_srou
+bossB_cont
+	jsr	bossBtrail_srou
+bossB_cont2
+	s_add_bossHP		x,al_hp
+bossB_cont4
+	s_keeprelto_player	x
+	s_add_playerZ	x
+	s_end_strat
+
+bossBtrail_srou
 	s_jmpNOT_alsflag	x,sflag1,.badobj
 	s_not_alsflag		x,sflag4
 	s_jmp_alsflag		x,sflag4,.badobj
@@ -1525,28 +1551,53 @@ bossB_cont
 .done
 	s_copy_pos		y,x
 	s_copy_rots		y,x
-.badobj	
-bossB_cont2
-	s_add_bossHP		x,al_hp
-bossB_cont4
-	s_keeprelto_player	x
-	s_add_playerZ	x
-	s_end_strat
+.badobj
+	rts
 
 
 ;-----------------------------------------------------------------------------
 bossBdodge_init
+	pha
 	s_set_strat	x,bossBdodge_strat
 	s_set_alvar		B,x,al_sbyte3,#1
 	s_set_collstrat		x,bossBdodgecol_Istrat
 	s_clr_alsflag		x,nohitaffect
+	lda	gameframe
+	sta	al_sbyte5,x
+	pla
+	bra	bossBdodge_step
+
 bossBdodge_strat
 	s_start_strat	
 
 	s_jmp_alvarless		B,x,al_hp,#16,bossBspin1_init	
 ;	s_jmp_alvarless		B,x,al_hp,#100,bossBspin1_init	
 
+	lda	visualticks
+bossBdodge_step
+	beq	.hold
+.step
+	pha
+	jsr	bossBdodge_srou
+	jsr	bossBtrail_srou
+	pla
+	dec	a
+	bne	.step
+.hold
+	s_brl	bossB_cont2
 
+; al_sbyte5 advances once per reference tick for the boss and each decoy.
+	IFEQ	PSYCHOTIC
+bossBmissilemask	equ	7
+bossBlasermask	equ	3
+bossBdecoymask	equ	15
+	ELSEIF
+bossBmissilemask	equ	3
+bossBlasermask	equ	1
+bossBdecoymask	equ	7
+	ENDC
+
+bossBdodge_srou
 ;	s_jmp_alvarNE		B,x,al_sbyte3,#1,.nsnd
 ;	trigse			$2d
 ;.nsnd
@@ -1612,7 +1663,11 @@ bossBdodge_strat
 .doneface
 	s_brl			.nfire
 .fire
-	s_jmp_notdelay		1,.nfire
+	lda	al_sbyte5,x
+	IFEQ	PSYCHOTIC
+	and	#1
+	bne	.nfire
+	ENDC
 	s_weapon_pos		#0,#0,#0	
 	s_weapon_rndrot		3,3
 	s_fire_weapon		x,RELSLOWELASER
@@ -1620,14 +1675,17 @@ bossBdodge_strat
 	s_brl			.nfiremiss	
 
 .nfaceplayer
-	s_jmp_NOTdelay		3,.nfiremiss
+	lda	al_sbyte5,x
+	and	#bossBmissilemask
+	bne	.nfiremiss
 	s_set_objtobeplayer	y
 	s_weapon_rots2obj	y
 	s_weapon_pos		#0,#0,#0
-	s_fire_weapon		x,HMISSILE1
+	s_fire_weapon		x,HMISSILE1,.nfiremiss
 	s_set_alvar		W,y,al_ptr,playpt
 .nfiremiss
-	s_brl		bossB_cont
+	inc	al_sbyte5,x
+	rts
 
 
 bossBdodgecol_Istrat			       	
@@ -1669,10 +1727,15 @@ bossBspin1_init
 
 bossBspin1_strat
 	s_start_strat
-	
 
+	; Advance the spin on the reference clock while keeping the boss
+	; relative to the player on every strategy update.
+	lda	visualticks
+	beq	.hold
+.step
+	pha
 	s_achase_alvar	W,x,al_worldx,#0,3
-	s_achase_alvar	W,y,al_worldy,#space_viewCY+100,3
+	s_achase_alvar	W,x,al_worldy,#space_viewCY+100,3
 
 
 
@@ -1683,22 +1746,35 @@ bossBspin1_strat
 	s_set_var	W,svar_word2,#space_viewCY+100
 	s_jsr			bossBrange_srou
 
-	s_jmp_varless		W,rangexz,#300,bossBspin2_init
-
-	s_brl		bossB_cont
+	s_jmp_varless		W,rangexz,#300,.centered
+	jsr	bossBtrail_srou
+	pla
+	dec	a
+	bne	.step
+.hold
+	s_brl		bossB_cont2
+.centered
+	pla
 
 ;------------------------------------------------------------------------------
-
 bossBspin2_init
+	pha
 	s_set_strat	x,bossBspin2_strat
 	s_set_alvar	B,x,al_sbyte3,#0
 	s_set_alvar	B,x,al_roty,#deg90
 	s_set_alvar	B,x,al_rotx,#0
 	s_set_alsflag	x,nohitaffect
 	s_clr_alsflag	x,sflag4
+	pla
+	bra	bossBspin2_step
+
 bossBspin2_strat
 	s_start_strat
-
+	lda	visualticks
+bossBspin2_step
+	beq	.hold
+.step
+	pha
 	s_speedto	x,#120,2,.off
 	s_set_alvar	B,x,al_sbyte1,#5		; WAS 8
 	s_bra		.noff
@@ -1716,12 +1792,19 @@ bossBspin2_strat
 	s_add_vecs2pos	x
 
 
-	s_beqdec_alvar	B,x,al_sbyte1,bossBspinend2_init
-
-	s_brl		bossB_cont
+	s_beqdec_alvar	B,x,al_sbyte1,.finished
+	jsr	bossBtrail_srou
+	pla
+	dec	a
+	bne	.step
+.hold
+	s_brl		bossB_cont2
+.finished
+	pla
 
 ;------------------------------------------------------------------------------
 bossBspinend2_init	     
+	pha
 	lda	whichroute
 	cmp	#6
 	beq	.morehp
@@ -1741,11 +1824,19 @@ bossBspinend2_init
 	txy
 	s_set_alvartobeobj	x,al_ptr,y
 	s_clr_var	B,gsvar_byte1
-	s_brl		bossBspinend_Icont
+	lda	gameframe
+	sta	al_sbyte5,x
+	jsr	bossBspinend_setup_srou
+	jsr	bossBspinend_srou
+	pla
+	dec	a
+	bra	bossBspinend2_step
+
 bossBspinend2_strat
-	s_start_strat	
-
-
+	s_start_strat
+	lda	visualticks
+bossBspinend2_step
+	pha
 	lda		al_sword2,x
 	sec
 	sbc		al_hp,x
@@ -1761,12 +1852,24 @@ bossBspinend2_strat
 	s_copy_alvar2alvar	B,x,al_sword2,x,al_hp
 
 
-	s_jmp_varNE	B,gsvar_byte1,#2,.nnew2		; WAS 3
+	lda	gsvar_byte1
+	cmp	#2		; WAS 3
+	bcc	.nnew2
 	s_clr_var	B,gsvar_byte1
 	s_jsr		bossBspinendnewent_srou
 .nnew2
+	pla
+	beq	.hold
+.step
+	pha
+	jsr	bossBspinend_refstep
+	pla
+	dec	a
+	bne	.step
+.hold
+	s_brl		bossB_cont2
 
-
+bossBspinend_refstep
 	s_decbne_alvar	B,x,al_sbyte3,.nnew
 	trigse		$2b
 	s_set_alvar	B,x,al_sbyte3,#30
@@ -1777,16 +1880,18 @@ bossBspinend2_strat
 	s_scale_alvar	B,x,al_sbyte1,2
 .nnew
 
-	s_beqdec_alvar	B,x,al_sbyte4,bossBspinend_cont
+	s_beqdec_alvar	B,x,al_sbyte4,bossBspinend_srou
 	
 	s_jmp_alvarMORE	B,x,al_sbyte4,#3,.norm		; WAS 6
 	s_clr_alsflag	x,sflag3
-	s_jmp_alvarNE	B,x,al_sbyte4,#3,bossB_cont	; WAS 6
+	s_jmp_alvarNE	B,x,al_sbyte4,#3,.trail		; WAS 6
 	s_set_alvar	B,x,al_sbyte3,#1
-	s_brl		bossB_cont
+.trail
+	inc	al_sbyte5,x
+	jmp	bossBtrail_srou
 .norm
 	s_set_alsflag	x,sflag3
-	s_brl		bossBspinend_cont
+	jmp	bossBspinend_srou
 
 
 ;------------------------------------------------------------------------------
@@ -1798,8 +1903,12 @@ bossBscream_Istrat
 	s_set_alsflag	x,sflag5
 bossBscream_strat
 	s_start_strat
-	
-	s_beqdec_alvar	B,x,al_sbyte1,bossBscream2_init			     
+
+	lda	visualticks
+	beq	.hold
+.step
+	pha
+	s_beqdec_alvar	B,x,al_sbyte1,.finished
 
 	s_achase_alvar	B,x,al_roty,#deg180,2
 	s_achase_alvar	B,x,al_rotx,#0,2
@@ -1810,40 +1919,60 @@ bossBscream_strat
 
 
 	s_set_alsflag	x,sflag3
-
+	pla
+	dec	a
+	bne	.step
+.hold
 	s_brl		bossB_cont2
+.finished
+	pla
 
 bossBscream2_init
+	pha
 	s_set_strat	x,bossBscream2_strat
 	s_set_alvar	B,x,al_sbyte1,#93
-bossBscream2_strat	
-	s_start_strat
+	pla
+	bra	bossBscream2_step
 
-	s_beqdec_alvar	B,x,al_sbyte1,bossBscreamend_init			     
-	
+bossBscream2_strat
+	s_start_strat
+	lda	visualticks
+bossBscream2_step
+	beq	.hold
+.step
+	pha
+	s_beqdec_alvar	B,x,al_sbyte1,.finished
+
 	s_jmp_alvarNE	B,x,al_sbyte1,#66,.nfire
 	s_set_objtobeplayer	y
 	s_weapon_pos	#0,#0,#0
 	s_weapon_rots2obj	y
-	s_fire_weapon	x,CHICKHMISSILE1
+	s_fire_weapon	x,CHICKHMISSILE1,.nfire
 	s_set_alvar	W,y,al_ptr,playpt
 .nfire
 
 	s_set_alvar		B,x,al_roty,#deg180
 	s_add_rnd2alvar		x,al_roty,#15
 	s_sub_alvar		B,x,al_roty,#7
-
+	pla
+	dec	a
+	bne	.step
+.hold
 	s_brl		bossB_cont2
+.finished
+	pla
 
 
 
 bossBscreamend_init			     
+	pha
 	s_set_strat	x,bossBspinend2_strat
 	s_set_alvar	B,x,al_sbyte4,#14
 	s_set_alvar	B,x,al_sbyte3,#1
 	s_clr_alsflag	x,sflag4
 	s_clr_alsflag	x,nohitaffect
-	s_jmpto_strat	x
+	pla
+	s_brl	bossBspinend2_step
 
 
 
@@ -1856,31 +1985,53 @@ bossBspinend_Istrat
 	s_set_aldata	x,#hardHP,#0
 	s_set_colltype	x,enemy2
 	s_set_colltype	x,enemyweap
-bossBspinend_Icont
-	s_set_alvar	B,x,al_sbyte3,#1
-	s_nodepthcue	x
+	jsr	bossBspinend_setup_srou
+	s_set_objtobealvar	y,x,al_ptr
+	s_chk_objptr		y,bossBent_Istrat
+	lda.w	al_sbyte5,y
+	sta	al_sbyte5,x
 
 bossBspinend_strat			     
 	s_start_strat
 
+	s_jmp_varAND		B,gameflags,#gf_bossdead,bossBent_Istrat
 	s_set_objtobealvar	y,x,al_ptr
-	s_chk_objptr		y,.badobj
-	s_jmpNOT_alsflag	y,sflag3,.ndie
-	s_set_strat		x,bossBent_Istrat
-.ndie
+	s_chk_objptr		y,bossBent_Istrat
+	s_jmp_alsflag		y,sflag3,bossBent_Istrat
 
-	s_jmp_varNE		B,gsvar_byte1,#2,.norm
-	s_jmp_notdelay		4,.norm
+	lda	visualticks
+	beq	.hold
+	lda	gsvar_byte1
+	cmp	#2
+	bcc	.move
+	lda	al_sbyte5,x
+	and	#bossBdecoymask
+	beq	.again
+	clc
+	adc	visualticks
+	cmp	#bossBdecoymask+1
+	bcc	.move
 .again	s_inc_alvar		B,x,al_sword1+1
 	s_and_alvar		B,x,al_sword1+1,#3
 	s_cmp_alvars		B,x,al_sword1+1,y,al_sword1+1
 	s_beq			.again
-.norm
+.move
+	lda	visualticks
+.step
+	pha
+	jsr	bossBspinend_srou
+	pla
+	dec	a
+	bne	.step
+.hold
+	s_brl	bossB_cont2
 
-.badobj
+bossBspinend_setup_srou
+	s_set_alvar	B,x,al_sbyte3,#1
+	s_nodepthcue	x
+	rts
 
-bossBspinend_cont
-
+bossBspinend_srou
 	s_set_objtobealvar	y,x,al_ptr
 	s_copy_alvar2var	B,y,svar_byte1,al_sbyte1
 	lda			al_sword1+1,x
@@ -1905,22 +2056,32 @@ bossBspinend_cont
 
 	s_jsr			bossBpointdir_srou
 
-	s_jmp_frameLESS		31,63,.nfire1
-	s_jmp_notdelay		3,.nfire1,al1pt
+	lda	al_sbyte5,x
+	and	#63
+	cmp	#31
+	bcs	.nfire1
+	lda	al_sbyte5,x
+	clc
+	adc	al1pt
+	and	#bossBmissilemask
+	bne	.nfire1
 	s_weapon_pos		#0,#0,#0	
 	s_weapon_rndrot		7,7
 	lda	whichroute
 	cmp	#6
 	beq	.skullshot
-	s_fire_weapon		x,HMISSILE1
+	s_fire_weapon		x,HMISSILE1,.nfire1
 	bra	.doneweap
 .skullshot
 	jsl		fire_skullshot
+	cpy	#0
+	beq	.nfire1
 
 .doneweap
 	s_set_alvar		W,y,al_ptr,playpt
 .nfire1
-	s_brl			bossB_cont2
+	inc	al_sbyte5,x
+	rts
 ;	s_add_playerZ		x
 ;	s_keeprelto_player	x
 ;	s_end_strat
@@ -1934,8 +2095,15 @@ bossBspinend_cont
 
 .fire
 	
-	s_jmp_frameMORE		31,63,.nfire
-	s_jmp_notdelay		2,.nfire,al1pt
+	lda	al_sbyte5,x
+	and	#63
+	cmp	#31
+	bcc	.nfire
+	lda	al_sbyte5,x
+	clc
+	adc	al1pt
+	and	#bossBlasermask
+	bne	.nfire
 	s_weapon_pos		#0,#0,#0	
 	s_weapon_rndrot		7,7
 	s_fire_weapon		x,RELSLOWELASERHOME
@@ -2024,18 +2192,16 @@ bossBescape_strat
 
 
 ;-------------------------------------------------------------
+	IFEQ	PSYCHOTIC
+bossBtrailfadeperiod	equ	8
+	ELSEIF
+bossBtrailfadeperiod	equ	4
+	ENDC
+
 bossBentlong_Istrat
 	s_start_strat
 	s_set_lifecnt	x,#20
-	s_set_alsflag	x,colldisable
-	s_set_strat	x,bossBent_strat
-	s_set_alvar	B,x,al_depthoffset,#1
-	s_jmpto_strat	
-	s_start_strat
-
-
-
-
+	bra	bossBent_Icont
 
 bossBent_Istrat
 	s_start_strat
@@ -2044,18 +2210,50 @@ bossBent_Icont
 	s_set_alsflag	x,colldisable
 	s_set_strat	x,bossBent_strat
 	s_set_alvar	B,x,al_depthoffset,#1
+	lda	gameframe
+	clc
+	adc	al1pt
+	dec	a
+	and	#bossBtrailfadeperiod-1
+	sta	al_sbyte5,x
 
 bossBent_strat
 	s_start_strat
-	s_jmp_notdelay	3,.nfade,al1pt
-	s_add_alvar	B,x,al_depthoffset,#1
-.nfade
-	s_dec_lifecnt	x
+	lda	visualticks
+	beq	.nodrift
+	lda	al_count,x
+	sec
+	sbc	visualticks
+	bcc	.expired
+	beq	.expired
+	sta	al_count,x
 
-bossBent_cont
+	; Keep the trail fade and lifetime on the same clock as its emitter.
+	lda	al_sbyte5,x
+	clc
+	adc	visualticks
+.fade
+	cmp	#bossBtrailfadeperiod
+	bcc	.fadephase
+	sbc	#bossBtrailfadeperiod
+	inc	al_depthoffset,x
+	bra	.fade
+.fadephase
+	sta	al_sbyte5,x
+
+	a16
+	lda	visualticks
+	and	#$ff
+	clc
+	adc	al_worldz,x
+	sta	al_worldz,x
+	a8
+.nodrift
 	s_add_playerZ	x
 	s_keeprelto_player	x
-	s_inc_alvar	W,x,al_worldz
+	s_end_strat
+.expired
+	s_remove_obj	x
 	s_end_strat
 
 

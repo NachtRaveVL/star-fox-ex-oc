@@ -2795,14 +2795,10 @@ framescalevecs
 	stz	y1	
 
 	
-	lda	framer		; Elapsed video ticks, including the transfer wait.
+	lda	stratframeticks	; The bounded interval includes render-only frames.
 	bne	.haveticks
 	lda	#1
 .haveticks
-	cmp	#9			; Avoid a lateral jump after an unusually long stall.
-	bcc	.scaleticks
-	lda	#8
-.scaleticks
 	sta	tpx
 
 	phx

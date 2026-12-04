@@ -109,6 +109,7 @@ transfer_l
 	inc	noirqbit3
 .skip
 	jsr	sampleframe
+	stz	visualticks	; Only a full strategy update advances the reference clock.
 	lda	freezestrats
 	bit	#2
 	lbne	changeobjs
@@ -1085,25 +1086,34 @@ calcmeters	a8i16
 	lda	#0
 .ok	sta.l	m_damage
 
-boost	lda	boostcnt
-	beq	.end
+; The meter drains by two or refills by one per reference tick.
+; Paused and render-only updates have zero ticks.
+boost
+	lda	visualticks
+	beq	.done
+.step
+	pha
+	lda	boostcnt
+	beq	.recharge
 	lda.l	m_boostanim
-	dec	a
-	dec	a
-	bpl	.ok
+	sec
+	sbc	#2
+	bcs	.store
 	lda	#0
-	sta	boostcnt
-.ok	sta.l	m_boostanim
-	bra	.draw
-.end	lda.l	m_boostanim
-	cmp	#40
-	beq	.draw
+	stz	boostcnt
+	bra	.store
+.recharge
 	lda.l	m_boostanim
+	cmp	#40
+	bcs	.next
 	inc	a
+.store
 	sta.l	m_boostanim
-	and	#15
-	beq	.draw
-.draw
+.next
+	pla
+	dec	a
+	bne	.step
+.done
 	rts
 
 
