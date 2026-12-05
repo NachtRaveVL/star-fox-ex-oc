@@ -4240,16 +4240,7 @@ playerfire_srou
 	s_jmp_keyup		y,.resetfirecnt
 
 .goaheadandfire
-	lda	firedelay
-	beq	.cooldownready		; A fresh press can fire immediately.
-	lda	stratframeticks
-	sec
-	sbc	firedelay
-	bcs	.cooldownready
-	nega
-	sta	firedelay
-	bra	.npfy
-.cooldownready
+	s_firecooldown	firedelay,.npfy	; A fresh press can fire immediately.
 	pha				; Keep any elapsed time beyond the old deadline.
 	lda	rapidfire
 	and	#1
@@ -4281,13 +4272,7 @@ playerfire_srou
 	asl	a
 	clc
 	adc	firedelay
-	sec
-	sbc	1,s
-	bcs	.storecooldown
-	lda	#0
-.storecooldown
-	sta	firedelay
-	pla
+	s_reloadfirecooldown	firedelay
 	bra	.npfy
 .burstspent
 	pla

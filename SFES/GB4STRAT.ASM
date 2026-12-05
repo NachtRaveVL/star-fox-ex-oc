@@ -5565,26 +5565,9 @@ labelit1xtc
 	s_limit_alvar		B,x,al_speed,minPspeed,maxPspeed
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 .goaheadandfire
-	s_decbne_var		B,firedelayfive,.noshoot
+	s_firecooldown	firedelayfive,.noshoot
 ;	s_set_var		B,firedelaytwo,#5	
-
-	lda	weaponnumberpfive
-	cmp	#99
-	beq .slow
-	cmp	#9
-	beq	.gofast
-	cmp	#2
-	bpl	.slower
-	bra	.gofast
-.slow
-	s_set_var		B,firedelayfive,#7
-	bra			.faster
-.gofast
-	s_set_var		B,firedelayfive,#6
-	bra			.faster
-.slower
-	s_set_var		B,firedelayfive,#6
-.faster	
+	pha				; Carry excess video ticks into the next cooldown.
 	a8
 	lda	scopemode
 	beq	.noscopeshoot
@@ -5597,10 +5580,19 @@ labelit1xtc
 ;	s_jmp_lastkeydown	y2,.shootdone	;shoot once
 	lda	weaponnumberpfive
 	sta	weaponnumber
+	cmp	#99
+	beq	.slow
+	lda	#6*3
+	bra	.reloadfire
+.slow
+	lda	#7*3
+.reloadfire
+	s_reloadfirecooldown	firedelayfive
 	jsl	dofireplease_l
 	bra	.noshoot
 .shootdone
-	s_set_var		B,firedelayfive,#1
+	pla
+	stz	firedelayfive
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 .noshoot
 

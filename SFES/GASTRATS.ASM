@@ -4805,31 +4805,9 @@ twoplayer_strat
 	s_limit_alvar		B,x,al_speed,minPspeed,maxPspeed
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 .goaheadandfire
-	s_decbne_var		B,firedelaytwo,.noshoot
+	s_firecooldown	firedelaytwo,.noshoot
 ;	s_set_var		B,firedelaytwo,#5	
-
-	lda	weaponnumberptwo
-	cmp	#99
-	beq .slow
-	cmp	#9
-	beq	.gofast
-	cmp	#2
-	bpl	.slower
-	bra	.gofast
-.slow
-	s_set_var		B,firedelaytwo,#7
-	bra			.faster
-.gofast
-	lda	multitapmode
-	bne	.slowlierer
-	s_set_var		B,firedelaytwo,#2
-	bra			.faster
-.slowlierer
-	s_set_var		B,firedelaytwo,#5
-	bra	.faster
-.slower
-	s_set_var		B,firedelaytwo,#3
-.faster	
+	pha				; Carry excess video ticks into the next cooldown.
 	a8
 	lda	scopemode
 	beq	.noscopeshoot
@@ -4842,10 +4820,33 @@ twoplayer_strat
 ;	s_jmp_lastkeydown	y2,.shootdone	;shoot once
 	lda	weaponnumberptwo
 	sta	weaponnumber
+	cmp	#99
+	beq .slow
+	cmp	#9
+	beq	.gofast
+	cmp	#2
+	bpl	.slower
+	bra	.gofast
+.slow
+	lda	#7*3
+	bra			.reloadfire
+.gofast
+	lda	multitapmode
+	bne	.slowlierer
+	lda	#2*3
+	bra			.reloadfire
+.slowlierer
+	lda	#5*3
+	bra	.reloadfire
+.slower
+	lda	#3*3
+.reloadfire
+	s_reloadfirecooldown	firedelaytwo
 	jsl	dofireplease_l
 	bra	.noshoot
 .shootdone
-	s_set_var		B,firedelaytwo,#1
+	pla
+	stz	firedelaytwo
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 .noshoot
 

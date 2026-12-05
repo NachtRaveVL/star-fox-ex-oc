@@ -3768,26 +3768,9 @@ labelit
 	s_limit_alvar		B,x,al_speed,minPspeed,maxPspeed
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 .goaheadandfire
-	s_decbne_var		B,firedelaythree,.noshoot
+	s_firecooldown	firedelaythree,.noshoot
 ;	s_set_var		B,firedelaytwo,#5	
-
-	lda	weaponnumberpthree
-	cmp	#99
-	beq .slow
-	cmp	#9
-	beq	.gofast
-	cmp	#2
-	bpl	.slower
-	bra	.gofast
-.slow
-	s_set_var		B,firedelaythree,#7
-	bra			.faster
-.gofast
-	s_set_var		B,firedelaythree,#5
-	bra			.faster
-.slower
-	s_set_var		B,firedelaythree,#5
-.faster	
+	pha				; Carry excess video ticks into the next cooldown.
 	a8
 	lda	scopemode
 	beq	.noscopeshoot
@@ -3800,10 +3783,19 @@ labelit
 ;	s_jmp_lastkeydown	y2,.shootdone	;shoot once
 	lda	weaponnumberpthree
 	sta	weaponnumber
+	cmp	#99
+	beq	.slow
+	lda	#5*3
+	bra	.reloadfire
+.slow
+	lda	#7*3
+.reloadfire
+	s_reloadfirecooldown	firedelaythree
 	jsl	dofireplease_l
 	bra	.noshoot
 .shootdone
-	s_set_var		B,firedelaythree,#1
+	pla
+	stz	firedelaythree
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 .noshoot
 
@@ -4476,26 +4468,9 @@ labelit1
 	s_limit_alvar		B,x,al_speed,minPspeed,maxPspeed
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 .goaheadandfire
-	s_decbne_var		B,firedelayfour,.noshoot
+	s_firecooldown	firedelayfour,.noshoot
 ;	s_set_var		B,firedelaytwo,#5	
-
-	lda	weaponnumberpfour
-	cmp	#99
-	beq .slow
-	cmp	#9
-	beq	.gofast
-	cmp	#2
-	bpl	.slower
-	bra	.gofast
-.slow
-	s_set_var		B,firedelayfour,#7
-	bra			.faster
-.gofast
-	s_set_var		B,firedelayfour,#5
-	bra			.faster
-.slower
-	s_set_var		B,firedelayfour,#5
-.faster	
+	pha				; Carry excess video ticks into the next cooldown.
 	a8
 	lda	scopemode
 	beq	.noscopeshoot
@@ -4508,10 +4483,19 @@ labelit1
 ;	s_jmp_lastkeydown	y2,.shootdone	;shoot once
 	lda	weaponnumberpfour
 	sta	weaponnumber
+	cmp	#99
+	beq	.slow
+	lda	#5*3
+	bra	.reloadfire
+.slow
+	lda	#7*3
+.reloadfire
+	s_reloadfirecooldown	firedelayfour
 	jsl	dofireplease_l
 	bra	.noshoot
 .shootdone
-	s_set_var		B,firedelayfour,#1
+	pla
+	stz	firedelayfour
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 .noshoot
 

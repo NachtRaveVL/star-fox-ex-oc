@@ -1849,13 +1849,14 @@ activatesecondplayer_l
 	
 activatesecondplayer
 	stz	playertwoready
-	s_set_var		B,firedelaytwo,#1
+	; Start each laser cooldown at one reference step (three video ticks).
+	s_set_var		B,firedelaytwo,#3
 	s_set_var		B,specialdelaytwo,#1	
-	s_set_var		B,firedelaythree,#1
+	s_set_var		B,firedelaythree,#3
 	s_set_var		B,specialdelaythree,#1	
-	s_set_var		B,firedelayfour,#1
+	s_set_var		B,firedelayfour,#3
 	s_set_var		B,specialdelayfour,#1	
-	s_set_var		B,firedelayfive,#1
+	s_set_var		B,firedelayfive,#3
 	s_set_var		B,specialdelayfive,#1	
 	stz	debugalien
 	s_set_var		B,viewtype,#viewtype_twop ;!viewtype_toobj

@@ -1782,6 +1782,31 @@ s_elapsedcountdown	MACRO	; counter, elapsed ticks
 	sta	\1
 	ENDM
 
+; Age an 8-bit laser cooldown. A holds the excess video ticks when ready.
+s_firecooldown	MACRO	; counter, still cooling
+	lda	\1
+	beq	.ready\@
+	lda	stratframeticks
+	sec
+	sbc	\1
+	bcs	.ready\@
+	nega
+	sta	\1
+	bra	\2
+.ready\@
+	ENDM
+
+; A holds the new delay in video ticks. Pull the excess ticks saved by the caller.
+s_reloadfirecooldown	MACRO	; counter
+	sec
+	sbc	1,s
+	bcs	.store\@
+	lda	#0
+.store\@
+	sta	\1
+	pla
+	ENDM
+
 ; A is the sampled shoulder tap. Measure the double-tap window in video ticks.
 s_barrelrolltap	MACRO	; delay, velocity, offset, window
 	pha
