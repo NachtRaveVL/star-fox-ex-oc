@@ -3630,22 +3630,8 @@ thirdplayer_strat
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 labelmebaby
-	s_jmp_varNOTZERO	B,playerthree_rollZvel,.nroll
-
-	s_beqdec_var		B,playerthree_rolldelay,.lragain
-	s_jmp_anyLR3keyup	.nroll
-	s_jmp_anyLR3keydown	.nroll,last
-	s_set_var		B,playerthree_rollZvel,#-32	
-	s_set_var		B,playerthree_rollZoff,#0
-
-	s_jmp_keyup		left3,.isright
-	s_set_var		B,playerthree_rollZvel,#32	
-	s_set_var		B,playerthree_rollZoff,#0
-.isright
-.lragain
-	s_jmp_anyLR3keyup	.nroll
-	s_set_var		B,playerthree_rolldelay,#3
-.nroll
+	lda	pressedrollthree
+	s_barrelrolltap	playerthree_rolldelay,playerthree_rollZvel,playerthree_rollZoff,#5*3
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	
 	s_and_var		B,keyflags3,#~kf_lrkeydown
@@ -3692,19 +3678,7 @@ labelit
 	s_achase_alvar		B,x,al_rotz,#0,3
 .nhptc
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_jmp_varNOTZERO	B,playerthree_rollZvel,.zroll
-	s_achase_var		B,playerthree_rollZoff,#0,3
-	s_brl			.zrcont
-.zroll
-	s_add_vars		B,playerthree_rollZoff,playerthree_rollZvel
-.noxtrabr
-	s_jmp_varpl		B,playerthree_rollZvel,.zrispl
-	s_add_var		B,playerthree_rollZvel,#2
-	s_bra			.zrcont
-.zrispl       	
-	s_sub_var		B,playerthree_rollZvel,#2
-.zrcont
-	s_add_alvar		B,x,al_rotz,playerthree_rollZoff
+	s_advance_roll	playerthree_rollZvel,playerthree_rollZoff
 	
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3835,16 +3809,8 @@ labelit
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-	lda	specialdelaythree
-	cmp	#0
-	bpl	.mustdec
-	bra	.okdoit
-.mustdec
-	dec	specialdelaythree
-	jmp	.npfa
-
-.okdoit
-	s_set_var		B,specialdelaythree,#0
+	s_elapsedcountdown	specialdelaythree,visualticks
+	lbne	.npfa
 
 	a8
 	lda	scopemode
@@ -3853,28 +3819,30 @@ labelit
 	and	#$10
 	bne	.timetoscopenuke
 .noscopeshoot2
-	s_jmp_keyup		a3,.npfa
-	s_jmp_lastkeydown	a3,.npfa
+	s_jmp_notpressed	a3,.npfa
 .timetoscopenuke
 	lda	godmode
-	bne	.godmodeb
-	s_set_var		B,specialdelaythree,#10
-	bra	.startcountdown
-.godmodeb
-	s_set_var	B,specialdelaythree,#1	
-	bra	.skipcount
-.startcountdown
-	s_beqdec_var		W,speccntthree,.npfa	
-.skipcount
-	trigse			$31
+	bne	.launchbomb
+	s_jmp_varZERO		W,speccntthree,.npfa
+.launchbomb
 	s_weapon_pos		#0,#0,#80>>weapon_scale
 	s_weapon_rot		#0,#0
 ;	s_fire_weapon		x,NUKE2,.npfa
 	jsl	fire_nuke3
+	cpy	#0
+	beq	.npfa
 ;	s_set_alvar		B,y,al_sbyte4,#2
 	lda	godmode
-	bne	.npfa
+	bne	.godmodeb
+	s_dec_var		W,speccntthree
 	s_dec_var		W,specwepcntthreetemp
+	lda	#10
+	bra	.commitbomb
+.godmodeb
+	lda	#1
+.commitbomb
+	sta	specialdelaythree
+	trigse			$31
 	
 .npfa
 
@@ -4370,21 +4338,8 @@ fourthplayer_strat
 
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_jmp_varNOTZERO	B,playerfour_rollZvel,.nroll
-
-	s_beqdec_var		B,playerfour_rolldelay,.lragain
-	s_jmp_anyLR4keyup	.nroll
-	s_jmp_anyLR4keydown	.nroll,last
-	s_set_var		B,playerfour_rollZvel,#-32	
-	s_set_var		B,playerfour_rollZoff,#0
-	s_jmp_keyup		left4,.isright
-	s_set_var		B,playerfour_rollZvel,#32	
-	s_set_var		B,playerfour_rollZoff,#0
-.isright
-.lragain
-	s_jmp_anyLR4keyup	.nroll
-	s_set_var		B,playerfour_rolldelay,#3
-.nroll
+	lda	pressedrollfour
+	s_barrelrolltap	playerfour_rolldelay,playerfour_rollZvel,playerfour_rollZoff,#5*3
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	
 	s_and_var		B,keyflags4,#~kf_lrkeydown
@@ -4431,19 +4386,7 @@ labelit1
 	s_achase_alvar		B,x,al_rotz,#0,3
 .nhptc
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_jmp_varNOTZERO	B,playerfour_rollZvel,.zroll
-	s_achase_var		B,playerfour_rollZoff,#0,3
-	s_brl			.zrcont
-.zroll
-	s_add_vars		B,playerfour_rollZoff,playerfour_rollZvel
-.noxtrabr
-	s_jmp_varpl		B,playerfour_rollZvel,.zrispl
-	s_add_var		B,playerfour_rollZvel,#2
-	s_bra			.zrcont
-.zrispl       	
-	s_sub_var		B,playerfour_rollZvel,#2
-.zrcont
-	s_add_alvar		B,x,al_rotz,playerfour_rollZoff
+	s_advance_roll	playerfour_rollZvel,playerfour_rollZoff
 	
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -4574,16 +4517,8 @@ labelit1
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-	lda	specialdelayfour
-	cmp	#0
-	bpl	.mustdec
-	bra	.okdoit
-.mustdec
-	dec	specialdelayfour
-	jmp	.npfa
-
-.okdoit
-	s_set_var		B,specialdelayfour,#0
+	s_elapsedcountdown	specialdelayfour,visualticks
+	lbne	.npfa
 
 	a8
 	lda	scopemode
@@ -4592,28 +4527,30 @@ labelit1
 	and	#$10
 	bne	.timetoscopenuke
 .noscopeshoot2
-	s_jmp_keyup		a4,.npfa
-	s_jmp_lastkeydown	a4,.npfa
+	s_jmp_notpressed	a4,.npfa
 .timetoscopenuke
 	lda	godmode
-	bne	.godmodeb
-	s_set_var		B,specialdelayfour,#10
-	bra	.startcountdown
-.godmodeb
-	s_set_var	B,specialdelayfour,#1	
-	bra	.skipcount
-.startcountdown
-	s_beqdec_var		W,speccntfour,.npfa	
-.skipcount
-	trigse			$31
+	bne	.launchbomb
+	s_jmp_varZERO		W,speccntfour,.npfa
+.launchbomb
 	s_weapon_pos		#0,#0,#80>>weapon_scale
 	s_weapon_rot		#0,#0
 ;	s_fire_weapon		x,NUKE2,.npfa
 	jsl	fire_nuke4
+	cpy	#0
+	beq	.npfa
 ;	s_set_alvar		B,y,al_sbyte4,#2
 	lda	godmode
-	bne	.npfa
+	bne	.godmodeb
+	s_dec_var		W,speccntfour
 	s_dec_var		W,specwepcntfourtemp
+	lda	#10
+	bra	.commitbomb
+.godmodeb
+	lda	#1
+.commitbomb
+	sta	specialdelayfour
+	trigse			$31
 	
 .npfa
 

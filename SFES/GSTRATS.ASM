@@ -4462,14 +4462,13 @@ laser_Istrat	  			; relative to player speed.
 	s_addgen_3dvecs		x,al_roty,al_rotx,al_sbyte3
 laser_strat
 	s_start_strat
-	s_add_playerZ		x
-	s_add_vecs2pos		x
-	s_decbne_lifecnt	x,.lnd
-	s_remove_obj		x
-	s_end_strat
-.lnd
+	ldy	#(laser_step-1)&WM
+	jmp	timedshot_relative
+
+laser_step
 	s_add_alvar		B,x,al_rotz,#20
-	s_brl			miss_end
+	jmp	projectilemove_srou
+
 
 ;*****************************************************************************
 
@@ -4481,6 +4480,119 @@ updateengine_srou_l
 	s_copy_alvar2var	B,y,svar_byte1,al_relposZ
 	s_add_Roffs2pos		B,y,x,x,#0,#0,svar_byte1,1,1,0
 .bad	rtl
+
+
+
+; Y holds the address minus one of a same-bank step routine. Keep its
+; address and the remaining ticks on the stack while running the step routine.
+projectiletickloop	macro	; use the PSYCHOTIC decrement if the strategy used it before
+	lda	visualticks
+	beq	.active\@
+.step\@
+	pha
+	phy
+	pea	(.moved\@-1)&WM
+	phy
+	rts
+.moved\@
+	IFEQ	\1
+	s_decbne_lifecnt	x,.next\@
+	ELSEIF
+	s_decbne_alvar	B,x,al_count,.next\@
+	ENDC
+	ply
+	pla
+	sec
+	rts
+.next\@
+	ply
+	pla
+	dec	a
+	bne	.step\@
+.active\@
+	clc
+	rts
+	endm
+
+projectilefastticks_srou
+	IFNE	PSYCHOTIC
+	projectiletickloop	1
+	ENDC
+projectileticks_srou
+	projectiletickloop	0
+
+relativeprojectilefastticks_srou
+	IFNE	PSYCHOTIC
+	jsr	projectilefastticks_srou
+	bra	projectilecamera_srou
+	ENDC
+relativeprojectileticks_srou
+	jsr	projectileticks_srou
+projectilecamera_srou
+	php
+	; Camera travel is applied once per strategy update.
+	s_add_playerZ	x
+	plp
+	rts
+
+projectilemove_srou
+	s_add_vecs2pos	x
+	rts
+
+timedmissile
+	jsr	relativeprojectilefastticks_srou
+	bcs	projectile_expired
+	jsl	updateengine_srou_l
+	s_remove_offscn	x
+	s_brl	miss_end
+
+timedmissile_nocull
+	jsr	relativeprojectilefastticks_srou
+	bcs	projectile_expired
+	jsl	updateengine_srou_l
+	s_brl	miss_end
+
+timedshot
+	jsr	projectileticks_srou
+	bra	shotfinished
+
+timedshot_relative_fastage
+	IFNE	PSYCHOTIC
+	jsr	relativeprojectilefastticks_srou
+	bra	shotfinished
+	ENDC
+timedshot_relative
+	jsr	relativeprojectileticks_srou
+shotfinished
+	bcs	projectile_expired
+	s_brl	miss_end
+
+timedshot_explode
+	jsr	projectilefastticks_srou
+	bra	explosiveshotfinished
+
+timedshot_explode_relative
+	jsr	relativeprojectilefastticks_srou
+explosiveshotfinished
+	bcc	.live
+	s_kill_obj	x
+.live
+	s_brl	miss_end
+
+animatedlaser_step
+	jsr	animatedlaser_srou
+	jmp	projectilemove_srou
+
+animatedlaser_srou
+	s_cmp_anim		x,#4
+	s_beq			.nai
+	s_add_anim		x,#2,#8
+.nai
+	rts
+
+projectile_expired
+	s_remove_obj	x
+	s_end_strat
 
 
 ;*****************************************************************************
@@ -4498,6 +4610,10 @@ hmissile1_Istrat 			; relative to player speed.
 	s_end_strat
 hmissile1_strat			
 	s_start_strat
+	ldy	#(hmissile1_step-1)&WM
+	jmp	timedmissile
+
+hmissile1_step
 
 	s_jmpNOT_alsflag	x,sflag3,.nanim
 	s_cmp_anim		x,#15
@@ -4516,9 +4632,9 @@ hmissile1_strat
 	s_set_objtobealvar	y,x,al_ptr
 	s_jmp_alsflag		x,sflag2,.cont
 
+	s_chk_objptr		y,.nhs
 	s_jmp_distless		x,y,#300,.nac
 	
-	s_chk_objptr		y,.nhs
 	s_obj2obj_3dangle	x,y,al_roty,al_rotx,3
 .nhs
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
@@ -4527,12 +4643,7 @@ hmissile1_strat
 .nac				      	
 	s_set_alsflag		x,sflag2
 .cont
-	s_add_playerZ		x
-	s_add_vecs2pos		x
-	s_dec_lifecnt		x
-	jsl			updateengine_srou_l
-	s_remove_offscn		x
-	s_brl			miss_end
+	jmp	projectilemove_srou
 
 
 
@@ -4551,7 +4662,14 @@ hmissile2_Istrat 			; move straight for short time then quick turn relative to p
 	s_end_strat
 hmissile2_strat			
 	s_start_strat
+	ldy	#(hmissile2_step-1)&WM
+	jmp	timedmissile
 
+hmissile2_step
+	jsr	hmissile2_steer_srou
+	jmp	projectilemove_srou
+
+hmissile2_steer_srou
 	s_add_alvar		B,x,al_rotz,#10
 
 	s_decbne_alvar		B,x,al_sbyte1,.cont
@@ -4560,9 +4678,9 @@ hmissile2_strat
 	s_set_objtobealvar	y,x,al_ptr
 	s_jmp_alsflag		x,sflag2,.cont
 
+	s_chk_objptr		y,.nhs
 	s_jmp_distless		x,y,#300,.nac
 	
-	s_chk_objptr		y,.nhs
 	s_obj2obj_3dangle	x,y,al_roty,al_rotx,1
 .nhs
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
@@ -4571,12 +4689,7 @@ hmissile2_strat
 .nac				      	
 	s_set_alsflag		x,sflag2
 .cont
-	s_add_playerZ		x
-	s_add_vecs2pos		x
-	s_dec_lifecnt		x
-	jsl			updateengine_srou_l
-	s_remove_offscn		x
-	s_brl			miss_end
+	rts
 
 
 vortex2_Istrat 			; move straight for short time then quick turn relative to player speed.
@@ -4593,34 +4706,15 @@ vortex2_Istrat 			; move straight for short time then quick turn relative to pla
 	s_end_strat
 vortex2_strat			
 	s_start_strat
+	ldy	#(vortex2_step-1)&WM
+	jmp	timedmissile
 
-	s_add_alvar		B,x,al_rotz,#10
-
-	s_decbne_alvar		B,x,al_sbyte1,.cont
-	s_set_alvar		B,x,al_sbyte1,#1
-
-	s_set_objtobealvar	y,x,al_ptr
-	s_jmp_alsflag		x,sflag2,.cont
-
-	s_jmp_distless		x,y,#300,.nac
-	
-	s_chk_objptr		y,.nhs
-	s_obj2obj_3dangle	x,y,al_roty,al_rotx,1
-.nhs
-	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
-	s_addgen_3dvecs		x,al_roty,al_rotx,al_sbyte3
-	s_bra			.cont
-.nac				      	
-	s_set_alsflag		x,sflag2
-.cont
-	s_add_playerZ		x
-	s_add_vecs2pos		x
-	s_dec_lifecnt		x
+vortex2_step
+	jsr	hmissile2_steer_srou
+	jsr	projectilemove_srou
 	s_achase_alvar	W,x,al_worldx,player_posx,3
 	s_achase_alvar	W,x,al_worldy,player_posy,3
-	jsl			updateengine_srou_l
-	s_remove_offscn		x
-	s_brl			miss_end
+	rts
 
 
 
@@ -4634,16 +4728,30 @@ hmissile3_Istrat 			; kamikaze Zaco9 shoot elaser hmissile.
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
 	s_addgen_3dvecs		x,al_roty,al_rotx,al_sbyte3
 	jsl			makeengine_srou_l
+	lda	gameframe
+	sta	al_sbyte5,x
 	s_end_strat
 hmissile3_strat
 	s_start_strat
+	ldy	#(hmissile3_step-1)&WM
+	jmp	timedmissile
+
+hmissile3_step
+	inc	al_sbyte5,x
 
 	s_set_objtobealvar	y,x,al_ptr
 
 	s_jmp_alsflag		x,sflag2,.cont
+	s_chk_objptr		y,.cont
 
 	s_jmp_outZdistrng	x,y,#1000,#2000,.nfire
-	s_jmp_notdelay		3,.nfire
+	lda	al_sbyte5,x
+	IFEQ	PSYCHOTIC
+	and	#7
+	ELSEIF
+	and	#3
+	ENDC
+	bne	.nfire
 	phy
 	s_weapon_pos		#(-10<<1>weapon_scale,#(15<<1)>>weapon_scale,#0
 	s_weapon_rot		#0,#deg5
@@ -4658,7 +4766,6 @@ hmissile3_strat
 	s_jmp_Zdistless		x,y,#500,.nac
 	s_jmp_outZdistrng	x,y,#500,#2000,.cont
 	
-	s_chk_objptr		y,.nhs
 	s_obj2obj_3dangle	x,y,al_roty,al_rotx,0
 .nhs
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
@@ -4667,12 +4774,7 @@ hmissile3_strat
 .nac				      	
 	s_set_alsflag		x,sflag2
 .cont
-	s_add_playerZ		x
-	s_add_vecs2pos		x
-	jsl			updateengine_srou_l
-	s_dec_lifecnt		x
-	s_remove_offscn		x
-	s_brl			miss_end
+	jmp	projectilemove_srou
 
 
 ;*****************************************************************************
@@ -4754,6 +4856,10 @@ STBhmissile1_Istrat 			; relative to player speed.
 	jsl			makeengine_srou_l
 STBhmissile1_strat
 	s_start_strat
+	ldy	#(STBhmissile1_step-1)&WM
+	jmp	timedmissile
+
+STBhmissile1_step
 
 	s_speedto		x,#60,2
 	s_jmp_alvarNE		B,x,al_speed,#60,.nzr
@@ -4766,9 +4872,9 @@ STBhmissile1_strat
 
 	s_jmp_alsflag		x,sflag2,.cont
 
+	s_chk_objptr		y,.nhs
 	s_jmp_distless		x,y,#600,.nac
 	
-	s_chk_objptr		y,.nhs
 	s_decbne_alvar		B,x,al_sbyte3,.nhs
 	s_set_alvar		B,x,al_sbyte3,#1
 	s_obj2obj_3dangle	x,y,al_roty,al_rotx,4
@@ -4782,12 +4888,7 @@ STBhmissile1_strat
 	s_set_alsflag		x,sflag2
 .cont
 
-	s_add_playerZ		x
-	s_add_vecs2pos		x
-	s_dec_lifecnt		x
-	jsl			updateengine_srou_l
-	s_remove_offscn		x
-	s_brl			miss_end
+	jmp	projectilemove_srou
 
 
 
@@ -4800,6 +4901,10 @@ Qhmissile1_Istrat 			; relative to player speed.
 	jsl			makeengine_srou_l
 Qhmissile1_strat
 	s_start_strat
+	ldy	#(Qhmissile1_step-1)&WM
+	jmp	timedmissile
+
+Qhmissile1_step
 
 	s_add_alvar		B,x,al_rotz,#10
 
@@ -4810,12 +4915,7 @@ Qhmissile1_strat
 .nhs
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
 
-	s_add_playerZ		x
-	s_add_vecs2pos		x
-	s_dec_lifecnt		x
-	jsl			updateengine_srou_l
-	s_remove_offscn		x
-	s_brl			miss_end
+	jmp	projectilemove_srou
 
 	
 Qlaser_Istrat 			; relative to player speed.
@@ -4860,8 +4960,11 @@ homingflat_Istrat 			; relative to player speed.
 	set_sound2		x,#6
 homingflat_strat
 	s_start_strat
-
 	s_remove_offscn		x
+	ldy	#(homingflat_step-1)&WM
+	jmp	timedshot_relative_fastage
+
+homingflat_step
 	
 	s_rots_flat		x
 
@@ -4872,10 +4975,9 @@ homingflat_strat
 .nhs
 	s_gen_3dvecs		x,al_sbyte1,al_sbyte2,al_speed
 	s_addgen_3dvecs		x,al_sbyte1,al_sbyte2,al_sbyte3
-	s_add_playerZ		x
-	s_add_vecs2pos		x
-	s_dec_lifecnt		x
-	s_brl			miss_end
+	jmp	projectilemove_srou
+
+
 ;*****************************************************************************
 Yhoming_Istrat 			; Y rotation only relative to player speed.
 	s_start_strat
@@ -4886,17 +4988,20 @@ Yhoming_Istrat 			; Y rotation only relative to player speed.
 	s_init_anim		x,svar_byte1
 Yhoming_strat
 	s_start_strat
+	ldy	#(Yhoming_step-1)&WM
+	jmp	timedshot_relative_fastage
 
+Yhoming_step
 	s_add_anim		x,#1,#8
 	
 	s_set_objtobealvar	y,x,al_ptr
+	s_chk_objptr		y,.nhs
 	s_obj2obj_angle		x,y,al_roty,0
 .nhs
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
-	s_add_playerZ		x
-	s_add_vecs2pos		x
-	s_dec_lifecnt		x
-	s_brl			miss_end
+	jmp	projectilemove_srou
+
+
 ;*****************************************************************************
 relflatmiss_Istrat 			; relative to player speed.
 	s_start_strat
@@ -4908,11 +5013,10 @@ relflatmiss_Istrat 			; relative to player speed.
 relflatmiss_strat
 	s_start_strat
 ;	s_rots_flat		x
-	s_add_playerZ		x
-	s_add_vecs2pos		x
-	s_dec_lifecnt		x,1
 ;	s_remove_offscn		x
-	s_brl			miss_end
+	ldy	#(projectilemove_srou-1)&WM
+	jmp	timedshot_explode_relative
+
 
 ;*****************************************************************************
 flatmiss_Istrat 			
@@ -4924,12 +5028,13 @@ flatmiss_Istrat
 	set_sound2		x,#6
 flatmiss_strat
 	s_start_strat
-	s_rots_flat		x
-	s_add_vecs2pos		x
-	s_dec_lifecnt		x,1
-;	s_remove_offscn		x
-	s_brl			miss_end
+	ldy	#(flatmiss_step-1)&WM
+	jmp	timedshot_explode
 
+flatmiss_step
+	s_rots_flat		x
+;	s_remove_offscn		x
+	jmp	projectilemove_srou
 
 
 ;*****************************************************************************
@@ -4942,7 +5047,10 @@ missile1_Istrat 			; relative to player speed.
 	jsl			makeengine_srou_l
 missile1_strat
 	s_start_strat
-	s_dec_lifecnt		x
+	ldy	#(missile1_step-1)&WM
+	jmp	timedmissile_nocull
+
+missile1_step
 	s_add_alvar		B,x,al_rotz,#10
 
 	s_jmp_alsflag		x,sflag1,.strm
@@ -4951,10 +5059,7 @@ missile1_strat
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
 	s_addgen_3dvecs		x,al_roty,al_rotx,al_sbyte3
 .strm
-	s_add_playerZ		x
-	s_add_vecs2pos		x
-	jsl			updateengine_srou_l
-	s_brl			miss_end
+	jmp	projectilemove_srou
 
 
 
@@ -4973,24 +5078,25 @@ missile2_Istrat
 
 missile2a_strat
 	s_start_strat
+	ldy	#(missile2a_step-1)&WM
+	jmp	timedmissile_nocull
+
+missile2a_step
 
 	s_jmp_alsflag		x,sflag2,.nspi
 	s_set_objtobeplayer	y
+	s_chk_objptr		y,.nspi
 	s_jmp_Zdistmore		x,y,#600,.nspi
 	s_speedto		x,#100,5
 .nspi
 
 	
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
-	s_add_playerz		x
-	s_add_vecs2pos		x
-
-	s_dec_lifecnt		x
+	jsr	projectilemove_srou
 	s_achase_2alvars	B,x,al_rotx,#0,2,al_roty,#deg180,2
 	s_add_alvar		B,x,al_rotz,#10
 
-	jsl			updateengine_srou_l
-	s_brl			miss_end
+	rts
 
 
 ;*****************************************************************************
@@ -5007,19 +5113,9 @@ relelaser_Istrat 			; relative to player speed.
 	s_end_strat
 relelaser_strat
 	s_start_strat
+	ldy	#(animatedlaser_step-1)&WM
+	jmp	timedshot_relative
 
-	s_cmp_anim		x,#4
-	s_beq			.nai
-	s_add_anim		x,#2,#8
-.nai
-	s_add_playerZ		x
-	s_add_vecs2pos		x
-
-	s_decbne_lifecnt	x,.lnd
-	s_remove_obj		x
-	s_end_strat
-.lnd
-	s_brl			miss_end
 
 ;*****************************************************************************
 relelaserhome_Istrat 			; relative to player speed.
@@ -5034,13 +5130,14 @@ relelaserhome_Istrat 			; relative to player speed.
 	s_end_strat
 relelaserhome_strat
 	s_start_strat
+	ldy	#(relelaserhome_step-1)&WM
+	jmp	timedshot_relative
 
-	s_cmp_anim		x,#4
-	s_beq			.nai
-	s_add_anim		x,#2,#8
-.nai
+relelaserhome_step
+	jsr	animatedlaser_srou
 	s_jmp_alsflag		x,sflag2,.nhs
 	s_set_objtobeplayer	y
+	s_chk_objptr		y,.nhs
 	s_jmp_Zdistmore		x,y,#800,.nmin
 	s_set_alsflag		x,sflag2
 .nmin
@@ -5048,14 +5145,7 @@ relelaserhome_strat
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed,1   ; laser speed
 .nhs
 
-	s_add_playerZ		x
-	s_add_vecs2pos		x
-
-	s_decbne_lifecnt	x,.lnd
-	s_remove_obj		x
-	s_end_strat
-.lnd
-	s_brl			miss_end
+	jmp	projectilemove_srou
 
 
 ;*****************************************************************************
@@ -5072,13 +5162,14 @@ vortex1_Istrat 			; relative to player speed.
 	s_end_strat
 vortex1_strat
 	s_start_strat
+	ldy	#(vortex1_step-1)&WM
+	jmp	timedshot_relative
 
-	s_cmp_anim		x,#4
-	s_beq			.nai
-	s_add_anim		x,#2,#8
-.nai
+vortex1_step
+	jsr	animatedlaser_srou
 	s_jmp_alsflag		x,sflag2,.nhs
 	s_set_objtobeplayer	y
+	s_chk_objptr		y,.nhs
 	s_jmp_Zdistmore		x,y,#100,.nmin
 	s_set_alsflag		x,sflag2
 .nmin
@@ -5087,17 +5178,12 @@ vortex1_strat
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
 .nhs
 
-	s_add_playerZ		x
-	s_add_vecs2pos		x
+	jsr	projectilemove_srou
 
 	s_achase_alvar	W,x,al_worldx,player_posx,5
 	s_achase_alvar	W,x,al_worldy,player_posy,4
 	
-	s_decbne_lifecnt	x,.lnd
-	s_remove_obj		x
-	s_end_strat
-.lnd
-	s_brl			miss_end
+	rts
 
 
 ;*****************************************************************************
@@ -5114,13 +5200,14 @@ skullshot_Istrat 			; relative to player speed.
 	s_end_strat
 skullshot_strat
 	s_start_strat
+	ldy	#(skullshot_step-1)&WM
+	jmp	timedshot_relative
 
-	s_cmp_anim		x,#4
-	s_beq			.nai
-	s_add_anim		x,#2,#8
-.nai
+skullshot_step
+	jsr	animatedlaser_srou
 	s_jmp_alsflag		x,sflag2,.nhs
 	s_set_objtobeplayer	y
+	s_chk_objptr		y,.nhs
 	s_jmp_Zdistmore		x,y,#100,.nmin
 	s_set_alsflag		x,sflag2
 .nmin
@@ -5129,17 +5216,12 @@ skullshot_strat
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
 .nhs
 
-	s_add_playerZ		x
-	s_add_vecs2pos		x
+	jsr	projectilemove_srou
 
 	s_achase_alvar	W,x,al_worldx,player_posx,4
 	s_achase_alvar	W,x,al_worldy,player_posy,4
 	
-	s_decbne_lifecnt	x,.lnd
-	s_remove_obj		x
-	s_end_strat
-.lnd
-	s_brl			miss_end
+	rts
 
 
 ;*****************************************************************************
@@ -5153,14 +5235,13 @@ multiorb_Istrat 			; relative to player speed.
 	s_end_strat
 multiorb_strat
 	s_start_strat
+	ldy	#(multiorb_step-1)&WM
+	jmp	timedshot_relative
 
-	s_cmp_anim		x,#4
-	s_beq			.nai
-	s_add_anim		x,#2,#8
-.nai
+multiorb_step
+	jsr	animatedlaser_srou
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed,1   ; laser speed
-	s_add_playerZ		x
-	s_add_vecs2pos		x
+	jsr	projectilemove_srou
 
 	s_jmp_alvarEQ	B,x,al_sbyte1,#1,.goleft				;if sbyte1 = 1, we are going left
 .goright
@@ -5185,11 +5266,7 @@ multiorb_strat
 	s_add_alvar	W,x,al_worldx,#10							;add 10 units to the left
 	s_add_alvar		B,x,al_sbyte2,#1						;add 1 to the counter
 .donemovement
-	s_decbne_lifecnt	x,.lnd								;decrease lifecount every frame until its 0, then remove the object
-	s_remove_obj		x
-	s_end_strat
-.lnd
-	s_brl			miss_end
+	rts
 
 
 
@@ -5207,18 +5284,9 @@ elaser_Istrat
 	s_end_strat
 elaser_strat
 	s_start_strat
- 
-	s_cmp_anim		x,#4
-	s_beq			.nai
-	s_add_anim		x,#2,#8
-.nai
-	s_add_vecs2pos		x
+	ldy	#(animatedlaser_step-1)&WM
+	jmp	timedshot
 
-	s_decbne_lifecnt	x,.lnd
-	s_remove_obj		x
-	s_end_strat
-.lnd
-	s_brl			miss_end
 
 ;*****************************************************************************
 elaser2die_Istrat
@@ -5348,13 +5416,7 @@ nuke_strat
 	s_jmp_varAND		B,pshipflags,#psf_nofire,removenuke_Istrat
 
 
-	s_add_vecs2pos		x
-	s_dec_lifecnt		x,1
-
-
-	s_jmpNOT_varAND		B,playerflymode,#pfm_diefall,.notdead
-	s_add_alvar		W,x,al_vy,#2
-.notdead
+	jsr	nukeflight_srou
 
 
 	lda	godmode
@@ -5366,8 +5428,7 @@ nuke_strat
 	and	#$10
 	lbne	.bombit
 .nob
-	s_jmp_keyup		a,.nexp
-	s_jmp_lastkeydown	a,.nexp
+	s_jmp_notpressed	a,.nexp
 .bombit
 	s_kill_obj		x
 .nexp
@@ -5389,16 +5450,16 @@ nuke2_Istrat 			; relative to player speed.
 	s_end_strat
 nuke2_strat
 	s_start_strat
-	s_add_vecs2pos		x
-	s_dec_lifecnt		x,1
-
-	s_jmpNOT_varAND		B,playerflymode,#pfm_diefall,.notdead
-	s_add_alvar		W,x,al_vy,#2
-.notdead
+	jsr	nukeflight_srou
 ;	s_jmp_NOTalsflag	x,sflag1,missboundchkexp
 
-	s_jmp_keyup		a2,.nexp
-	s_jmp_lastkeydown	a2,.nexp
+	lda	numplayers
+	cmp	#1
+	bne	.pad2
+	s_jmp_notpressed	a3,.nexp
+	bra	.bombit
+.pad2
+	s_jmp_notpressed	a2,.nexp
 .bombit
 	s_kill_obj		x
 .nexp
@@ -5417,15 +5478,10 @@ nuke3_Istrat 			; relative to player speed.
 
 nuke3_strat
 	s_start_strat
-	s_add_vecs2pos		x
-	s_dec_lifecnt		x,1
-	s_jmpNOT_varAND		B,playerflymode,#pfm_diefall,.notdead
-	s_add_alvar		W,x,al_vy,#2
-.notdead
+	jsr	nukeflight_srou
 
 	a8
-	s_jmp_keyup		a3,.nexp
-	s_jmp_lastkeydown	a3,.nexp
+	s_jmp_notpressed	a3,.nexp
 .bombit
 	s_kill_obj		x
 .nexp
@@ -5443,15 +5499,10 @@ nuke4_Istrat 			; relative to player speed.
 	s_end_strat
 nuke4_strat
 	s_start_strat
-	s_add_vecs2pos		x
-	s_dec_lifecnt		x,1
-	s_jmpNOT_varAND		B,playerflymode,#pfm_diefall,.notdead
-	s_add_alvar		W,x,al_vy,#2
-.notdead
+	jsr	nukeflight_srou
 
 	a8
-	s_jmp_keyup		a4,.nexp
-	s_jmp_lastkeydown	a4,.nexp
+	s_jmp_notpressed	a4,.nexp
 .bombit
 	s_kill_obj		x
 .nexp
@@ -5470,20 +5521,38 @@ nuke5_Istrat 			; relative to player speed.
 	s_end_strat
 nuke5_strat
 	s_start_strat
-	s_add_vecs2pos		x
-	s_dec_lifecnt		x,1
-	s_jmpNOT_varAND		B,playerflymode,#pfm_diefall,.notdead
-	s_add_alvar		W,x,al_vy,#2
-.notdead
+	jsr	nukeflight_srou
 
 	a8
-	s_jmp_keyup		a5,.nexp
-	s_jmp_lastkeydown	a5,.nexp
+	s_jmp_notpressed	a5,.nexp
 .bombit
 	s_kill_obj		x
 .nexp
 	s_end_strat
 
+
+; Run the original flight step once for each elapsed reference tick.
+; Stop at the impact position even if the update has ticks left over.
+nukeflight_srou
+	lda	visualticks
+	beq	.done
+.step
+	pha
+	s_add_vecs2pos		x
+	dec	al_count,x
+	beq	.expired
+	s_jmpNOT_varAND		B,playerflymode,#pfm_diefall,.notdead
+	s_add_alvar		W,x,al_vy,#2
+.notdead
+	pla
+	dec	a
+	bne	.step
+.done
+	rts
+.expired
+	pla
+	s_kill_obj	x
+	rts
 
 removenuke_Istrat
 	s_start_strat
@@ -5506,41 +5575,39 @@ nukeexp_Istrat
 	big_circle_exp
 	trigse			$30
 	set_sound2		x,#0
-	s_end_strat
-nukeexp_strat
-	s_start_strat
-
 	IFNE	RUMBLE
 	s_queue_rumble_table	bombrumbletab	; sequenced rumble effects have priority
 	ENDC
+	s_end_strat
+nukeexp_strat
+	s_start_strat
+	s_add_playerZ		x
 
 	a16
 	lda	nogodgun
 	beq	.skipgodturnoff
 	stz	godnuke
 .skipgodturnoff
+	a8
 	lda	godnuke
 	bne	donuke
+	lda	visualticks
+	beq	.hold
+	a16
 	lda	al_sword1,x
 	cmp	#nukeMAXRADIUS
-	a8
-	bmi	donuke	
-	s_remove_obj	x
+	lbcs	nukeblastend
+	jsr	nukering_srou
+	sta	al_sword1,x
+	bra	donuke
+.hold
 	s_end_strat
 donuke	local
-	s_add_playerZ		x
-
+	a8
 
 ;	s_jmp_varAND	B,pshipflags2,#psf2_playerHP0,.nonuke
 
 	s_set_find		0
-	a16
-	lda			al_sword1,x
-	sta			svar_word2
-	sec
-	sbc			#nukeRATE
-	sta			svar_word1
-	a8
 	
 .here	
 	lda	godnuke
@@ -5653,8 +5720,9 @@ donuke	local
 .godshit2
 	jmp	.altfind	;god nuke alternate find continue
 .donefind
-	lda	#0
-	sta	godnuke
+	lda	godnuke
+	beq	.nonuke
+	stz	godnuke
 	s_add_alvar		W,x,al_sword1,#nukeRATE
 
 .nonuke
@@ -5664,7 +5732,7 @@ donuke	local
 ;---------------------------------
 nukeexp2_Istrat
 	s_start_strat
-	s_set_alvar		W,x,al_sword1,#nukeRATE
+	s_set_alvar		W,x,al_sword2,#nukeRATE
 	s_set_expstrat		x,nukeexp2_strat
 	s_set_alvar		W,x,al_shape,#nullshape
 	s_jsl			makeMEDexpobj_srou
@@ -5675,27 +5743,20 @@ nukeexp2_Istrat
 	s_end_strat
 nukeexp2_strat
 	s_start_strat
+	lda	visualticks
+	lbeq	.donefind
 	a16
 	lda	al_sword2,x
 	cmp	#nukeMAXRADIUS
+	lbcs	nukeblastend
+	jsr	nukering_srou
+	sta	al_sword2,x
 	a8
-	bmi	.donuke	
-	s_remove_obj	x
-	s_end_strat
-.donuke
 ;	s_add_playerZ		x
 
-
-	a16
-	lda			al_sword2,x
-	sta			svar_word3
-	sec
-	sbc			#nukeRATE
-	sta			svar_word2
-	a8
 	s_set_find		0
 .heree	
-	s_find_radiusobj	y,x,#0,svar_word2,svar_word3,.donefind
+	s_find_radiusobj	y,x,#0,svar_word1,svar_word2,.donefind
 	s_jmp_alsflag		y,nohitaffect,.heree
 	s_jmp_alsflag		y,colldisable,.heree
 	s_jmpNOT_alflag		y,frontpl,.heree
@@ -5736,10 +5797,51 @@ nukeexp2_strat
 	jmp			.heree
 
 .donefind
-	s_add_alvar		W,x,al_sword2,#nukeRATE
-	
-.nonuke
 	s_end_strat
+
+; Keep the explosion's centre alive until its screen effect releases it.
+nukeblastend
+	longa
+	lda	circleanim
+	beq	.release
+	cpx	circleobj
+	beq	.hold
+.release
+	a8
+	s_remove_obj	x
+.hold
+	a8
+	s_end_strat
+
+; A16: next outer radius. Scan all elapsed rings in one pass, with an
+; exclusive outer bound and the same last damaging radius as before.
+; Return the next outer radius in A16.
+nukering_srou
+	longa
+	sec
+	sbc	#nukeRATE
+	sta	svar_word1
+	lda	visualticks
+	and	#$ff
+	tay
+	lda	svar_word1
+.step
+	clc
+	adc	#nukeRATE
+	cmp	#nukeMAXRADIUS
+	bcs	.capped
+	dey
+	bne	.step
+	bra	.store
+.capped
+	lda	#nukeMAXRADIUS-nukeRATE
+.store
+	sta	svar_word2
+	clc
+	adc	#nukeRATE
+	rts
+
+	shorta
 
 
 

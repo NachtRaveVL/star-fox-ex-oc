@@ -114,7 +114,10 @@ transfer_l
 	bit	#2
 	lbne	changeobjs
 	bit	#1
-	lbne	stratsfrozen
+	beq	.advance
+	jsr	discardgameinput
+	brl	stratsfrozen
+.advance
 	jsr	accumulatevisualtime
 
 
@@ -155,41 +158,28 @@ normstrats
 ;	s_set_var	B,superspeedcnt,superspeeddelay
 	ENDC
 	lda	fpsspeed
-	beq	.20fps
-	cmp #3
-	beq	.20fps
-	cmp	#1
-	beq	.30fps
-.60fps
-	inc	fpsspeedcounter
-	lda	fpsspeedcounter
 	cmp	#2
-	beq	.doit
-	jsr	dostrats3
-	bra	stratsfrozen
-.doit
-	stz	fpsspeedcounter
-	jsr	dostrats
-	bra	.donenowgetview
+	bcc	.fullupdate
+	cmp	#3
+	beq	.fullupdate
 
-.30fps
-	inc	fpsspeedcounter
+	; The 60 FPS mode alternates render-only and full transfers.
 	lda	fpsspeedcounter
-	cmp	#1
-	beq	.doit2
+	bne	.fullupdate
+	inc	fpsspeedcounter
 	jsr	dostrats3
 	bra	stratsfrozen
-.doit2
+
+.fullupdate
+	; Start the next transfer with a fresh cadence.
 	stz	fpsspeedcounter
 	jsr	dostrats
-	bra	.donenowgetview
-.20fps
-	jsr	dostrats
-.donenowgetview
 	jsl	getview_l
 	bra	stratsfrozen
 
+
 changeobjs
+	jsr	discardgameinput
 	jsr	dostrats2
 
 
@@ -627,7 +617,80 @@ transswap
 
 ;-----------------------------------------------------------------------
 
+latchpadpress	macro	; held low byte, pad index
+	lda	\1
+	eor	sampledpadlow+\2
+	and	\1
+	ora	queuedpadpress+\2
+	sta	queuedpadpress+\2
+	lda	sampledpadlow+\2
+	and	#key_leftl!key_rightl
+	bne	.held\@
+	lda	\1
+	and	#key_leftl!key_rightl
+	beq	.held\@
+	sta	queuedrollpress+\2
+.held\@
+	lda	\1
+	sta	sampledpadlow+\2
+	endm
+
+; Called by the game IRQ after reading the pads, including on transfers
+; that only render. A strategy tick takes a snapshot and consumes it once.
+	shorta
+latchgameinput_l
+	latchpadpress	contl0,0
+	latchpadpress	contl1,1
+	lda	multitapmode
+	beq	.checkactive
+	latchpadpress	con3,2
+	latchpadpress	con4,3
+	latchpadpress	con5,4
+.checkactive
+	lda	freezestrats
+	and	#3
+	bne	.discard
+	lda	gameflags2
+	and	#gf2_ingame
+	bne	.done
+.discard
+	jsr	discardgameinput
+.done	rtl
+
+discardgameinput
+	php
+	sei
+	a16
+	stz	queuedpadpress
+	stz	queuedpadpress+2
+	stz	queuedpadpress+4
+	stz	queuedpadpress+6
+	stz	queuedpadpress+8
+	plp
+	shorta
+	rts
+
+takegameinput
+	phx
+	php
+	sei
+	a16
+	ldx	#8
+.copy
+	lda	queuedpadpress,x
+	sta	pressedcontl0,x
+	stz	queuedpadpress,x
+	dex
+	dex
+	bpl	.copy
+	plp
+	shorta
+	plx
+	rts
+
+
 dostrats
+	jsr	takegameinput
 	jsr	visualclock
  	incw	gameframe
 	incw	frametemp
@@ -660,7 +723,16 @@ stratlp	stz	aldead
 .killal	ldy	_next,x
  	jsl	removedeadal_l
 	bra	.killed
-.cont	plb
+.cont
+	; Other strategy drivers also run actors during cutscenes.
+	a16
+	stz	pressedcontl0
+	stz	pressedcontl0+2
+	stz	pressedcontl0+4
+	stz	pressedcontl0+6
+	stz	pressedcontl0+8
+	a8
+	plb
 	rts
 
 

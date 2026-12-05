@@ -3814,34 +3814,8 @@ playermove_srou
 .nhjr
 
 
-	s_jmp_varNOTZERO	B,player_rollZvel,.nroll
-
-	lda	player_rolldelay
-	beq	.lragain
-	sec
-	sbc	stratframeticks
-	bcs	.rollwindow
-	stz	player_rolldelay
-	bra	.lragain
-.rollwindow
-	sta	player_rolldelay
-	s_jmp_anyLRkeyup	.nroll
-	s_jmp_anyLRkeydown	.nroll,last
-	stz	player_rolldelay
-	s_set_var		B,player_rollZvel,#-32	
-	s_set_var		B,player_rollZoff,#0
-	s_jmp_keyup		left,.isright
-	s_set_var		B,player_rollZvel,#32	
-	s_set_var		B,player_rollZoff,#0
-.isright
-	bra	.nroll
-.lragain
-	s_jmp_anyLRkeyup	.nroll
-	s_jmp_anyLRkeydown	.nroll,last
-	lda	#5*3		; Five reference steps for a fresh tap.
-	sta	player_rolldelay
-
-.nroll
+	lda	pressedroll
+	s_barrelrolltap	player_rolldelay,player_rollZvel,player_rollZoff,#5*3
 
 
 	s_and_var		B,keyflags,#~kf_LRkeydown
@@ -4164,13 +4138,7 @@ playerfire_srou
 .noscope
 
 
-	lda	specialdelay
-	sec
-	sbc	visualticks
-	bcs	.bombcooldown
-	lda	#0
-.bombcooldown
-	sta	specialdelay
+	s_elapsedcountdown	specialdelay,visualticks
 	lbne	.npfa
 	a8
 	lda	scopemode
@@ -4181,8 +4149,7 @@ playerfire_srou
 .nob
 
 	s_jmp_keyup		right,.nogodnukes
-	s_jmp_keyup		a,.nogodnukes
-	s_jmp_lastkeydown	a,.nogodnukes
+	s_jmp_notpressed	a,.nogodnukes
 	lda	godmode
 	beq	.nogodnukes ;if god mode off, skip
 	jsr	.launchbomb
@@ -4206,8 +4173,7 @@ playerfire_srou
 	bra	.bombit
 
 .nomousebomb
-	s_jmp_keyup		a,.npfa
-	s_jmp_lastkeydown	a,.npfa
+	s_jmp_notpressed	a,.npfa
 
 .bombit
 ;	s_weapon_pos		#0,#0,#80>>weapon_scale

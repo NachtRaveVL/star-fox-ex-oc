@@ -1772,6 +1772,89 @@ s_jmp_keyup	MACRO	; #key,label
 	ENDM
 
 ;-----------------------------------------------------------------------------
+s_elapsedcountdown	MACRO	; counter, elapsed ticks
+	lda	\1
+	sec
+	sbc	\2
+	bcs	.store\@
+	lda	#0
+.store\@
+	sta	\1
+	ENDM
+
+; A is the sampled shoulder tap. Measure the double-tap window in video ticks.
+s_barrelrolltap	MACRO	; delay, velocity, offset, window
+	pha
+	lda	\2
+	bne	.discard\@
+	lda	\1
+	beq	.arm\@
+	sec
+	sbc	stratframeticks
+	bcc	.expired\@
+	sta	\1
+	pla
+	beq	.done\@
+	stz	\1
+	stz	\3
+	and	#key_leftl
+	beq	.right\@
+	lda	#32
+	bra	.start\@
+.right\@
+	lda	#-32
+.start\@
+	sta	\2
+	bra	.done\@
+.expired\@
+	stz	\1
+.arm\@
+	pla
+	beq	.done\@
+	lda	\4
+	sta	\1
+	bra	.done\@
+.discard\@
+	pla
+.done\@
+	ENDM
+
+s_advance_roll	MACRO	; velocity, offset
+	lda	visualticks
+	beq	.draw\@
+.step\@
+	pha
+	lda	\1
+	bne	.rolling\@
+	s_achase_var	B,\2,#0,3
+	bra	.next\@
+.rolling\@
+	s_add_vars	B,\2,\1
+	lda	\1
+	bpl	.positive\@
+	clc
+	adc	#2
+	bra	.store\@
+.positive\@
+	sec
+	sbc	#2
+.store\@
+	sta	\1
+.next\@
+	pla
+	dec	a
+	bne	.step\@
+.draw\@
+	s_add_alvar	B,x,al_rotz,\2
+	ENDM
+;-----------------------------------------------------------------------------
+s_jmp_notpressed	MACRO	; key,label
+	stratmac_start
+	test_key_\1	pressed
+	rlbeq	\2
+	stratmac_end
+	ENDM
+;-----------------------------------------------------------------------------
 s_jmp_lastkeydown	MACRO	; #key,label
 	stratmac_start
 	test_key_\1	last

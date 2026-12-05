@@ -4552,45 +4552,15 @@ twoplayer_strat
 
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_jmp_varNOTZERO	B,playertwo_rollZvel,.nroll
-
-	s_beqdec_var		B,playertwo_rolldelay,.lragain
-	a8
 	lda	numplayers
 	cmp	#1
-	bne	.normshiz
-	s_jmp_anyLR3keyup	.nroll
-	s_jmp_anyLR3keydown	.nroll,last
-	bra	.contin
-.normshiz
-	s_jmp_anyLR2keyup	.nroll
-	s_jmp_anylr2keydown	.nroll,last
-.contin
-	s_set_var		B,playertwo_rollZvel,#-32	
-	s_set_var		B,playertwo_rollZoff,#0
-	lda	numplayers
-	cmp	#1
-	bne	.nl2
-	s_jmp_keyup		left3,.isright	
-	bra	.c2
-.nl2
-	s_jmp_keyup		left2,.isright
-.c2
-	s_set_var		B,playertwo_rollZvel,#32	
-	s_set_var		B,playertwo_rollZoff,#0
-.isright
-.lragain
-	a8
-	lda	numplayers
-	cmp	#1
-	bne	.normshiz1
-	s_jmp_anyLR3keyup	.nroll	
-	bra	.contshiz1
-.normshiz1
-	s_jmp_anyLR2keyup	.nroll
-.contshiz1
-	s_set_var		B,playertwo_rolldelay,#3
-.nroll
+	beq	.multitaproll
+	lda	pressedrolltwo
+	bra	.rolltap
+.multitaproll
+	lda	pressedrollthree
+.rolltap
+	s_barrelrolltap	playertwo_rolldelay,playertwo_rollZvel,playertwo_rollZoff,#5*3
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	lda	numplayers
 	cmp	#1
@@ -4666,19 +4636,7 @@ twoplayer_strat
 	s_achase_alvar		B,x,al_rotz,#0,3
 .nhptc
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_jmp_varNOTZERO	B,playertwo_rollZvel,.zroll
-	s_achase_var		B,playertwo_rollZoff,#0,3
-	s_brl			.zrcont
-.zroll
-	s_add_vars		B,playertwo_rollZoff,playertwo_rollZvel
-.noxtrabr
-	s_jmp_varpl		B,playertwo_rollZvel,.zrispl
-	s_add_var		B,playertwo_rollZvel,#2
-	s_bra			.zrcont
-.zrispl       	
-	s_sub_var		B,playertwo_rollZvel,#2
-.zrcont
-	s_add_alvar		B,x,al_rotz,playertwo_rollZoff
+	s_advance_roll	playertwo_rollZvel,playertwo_rollZoff
 	
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -4893,16 +4851,8 @@ twoplayer_strat
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-	lda	specialdelaytwo
-	cmp	#0
-	bpl	.mustdec
-	bra	.okdoit
-.mustdec
-	dec	specialdelaytwo
-	jmp	.npfa
-
-.okdoit
-	s_set_var		B,specialdelaytwo,#0
+	s_elapsedcountdown	specialdelaytwo,visualticks
+	lbne	.npfa
 
 	a8
 	lda	scopemode
@@ -4914,32 +4864,33 @@ twoplayer_strat
 	lda	numplayers
 	cmp	#1
 	bne	.norma2
-	s_jmp_keyup		a3,.npfa
-	s_jmp_lastkeydown	a3,.npfa
+	s_jmp_notpressed	a3,.npfa
 	bra	.timetoscopenuke
 .norma2
-	s_jmp_keyup		a2,.npfa
-	s_jmp_lastkeydown	a2,.npfa
+	s_jmp_notpressed	a2,.npfa
 .timetoscopenuke
 	lda	godmode
-	bne	.godmodeb
-	s_set_var		B,specialdelaytwo,#10
-	bra	.startcountdown
-.godmodeb
-	s_set_var	B,specialdelaytwo,#1	
-	bra	.skipcount
-.startcountdown
-	s_beqdec_var		W,speccnttwo,.npfa	
-.skipcount
-	trigse			$31
+	bne	.launchbomb
+	s_jmp_varZERO		W,speccnttwo,.npfa
+.launchbomb
 	s_weapon_pos		#0,#0,#80>>weapon_scale
 	s_weapon_rot		#0,#0
 ;	s_fire_weapon		x,NUKE2,.npfa
 	jsl	fire_nuke2
+	cpy	#0
+	beq	.npfa
 ;	s_set_alvar		B,y,al_sbyte4,#2
 	lda	godmode
-	bne	.npfa
+	bne	.godmodeb
+	s_dec_var		W,speccnttwo
 	s_dec_var		W,specwepcnttootemp
+	lda	#10
+	bra	.commitbomb
+.godmodeb
+	lda	#1
+.commitbomb
+	sta	specialdelaytwo
+	trigse			$31
 	
 .npfa
 

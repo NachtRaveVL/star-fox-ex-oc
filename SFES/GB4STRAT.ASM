@@ -4022,6 +4022,7 @@ skyboss_strat
 	s_weapon_rot		#0,#0		;no change to rotation
 	s_weapon_rots2obj	y			;rotate towards player
 	jsl				fire_multiorb		;fire!
+	s_chk_objptr		y,.nonormalshot
 	s_set_colltype		y,ENEMYWEAP	;set collision type
 	s_add_anim		y,#1,#6
 	s_set_alvar		W,y,al_ptr,playpt	;set the object target to player
@@ -4031,6 +4032,7 @@ skyboss_strat
 	s_weapon_rot		#0,#0		;no change to rotation
 	s_weapon_rots2obj	y			;rotate towards player
 	jsl				fire_multiorb		;fire!
+	s_chk_objptr		y,.nonormalshot
 	s_set_colltype		y,ENEMYWEAP	;set collision type
 	s_add_anim		y,#3,#6
 	s_set_alvar		W,y,al_ptr,playpt	;set the object target to player
@@ -4040,6 +4042,7 @@ skyboss_strat
 	s_weapon_rot		#0,#0		;no change to rotation
 	s_weapon_rots2obj	y			;rotate towards player
 	jsl				fire_multiorb		;fire!
+	s_chk_objptr		y,.nonormalshot
 	s_set_colltype		y,ENEMYWEAP	;set collision type
 	s_add_anim		y,#5,#6
 	s_set_alvar		W,y,al_ptr,playpt	;set the object target to player
@@ -4049,6 +4052,7 @@ skyboss_strat
 	s_weapon_rot		#0,#0		;no change to rotation
 	s_weapon_rots2obj	y			;rotate towards player
 	jsl				fire_multiorb		;fire!
+	s_chk_objptr		y,.nonormalshot
 	s_set_colltype		y,ENEMYWEAP	;set collision type
 	s_set_alvar		W,y,al_ptr,playpt	;set the object target to player
 	
@@ -4069,6 +4073,7 @@ skyboss_strat
 	s_weapon_rot		#0,#0		;no change to rotation
 	s_weapon_rots2obj	y			;rotate towards player
 	jsl				fire_bolt		;fire!
+	s_chk_objptr		y,.boltdone
 	s_set_colltype		y,ENEMYWEAP	;set collision type
 	s_set_alvar		W,y,al_ptr,playpt	;set the object target to player
 	
@@ -4077,6 +4082,7 @@ skyboss_strat
 	s_weapon_rot		#0,#0		;no change to rotation
 	s_weapon_rots2obj	y			;rotate towards player
 	jsl				fire_bolt		;fire!
+	s_chk_objptr		y,.boltdone
 	s_set_colltype		y,ENEMYWEAP	;set collision type
 	s_set_alvar		W,y,al_ptr,playpt	;set the object target to player
 	
@@ -4085,6 +4091,7 @@ skyboss_strat
 	s_weapon_rot		#0,#0		;no change to rotation
 	s_weapon_rots2obj	y			;rotate towards player
 	jsl				fire_bolt		;fire!
+	s_chk_objptr		y,.boltdone
 	s_set_colltype		y,ENEMYWEAP	;set collision type
 	s_set_alvar		W,y,al_ptr,playpt	;set the object target to player
 	
@@ -4093,9 +4100,11 @@ skyboss_strat
 	s_weapon_rot		#0,#0		;no change to rotation
 	s_weapon_rots2obj	y			;rotate towards player
 	jsl				fire_bolt		;fire!
+	s_chk_objptr		y,.boltdone
 	s_set_colltype		y,ENEMYWEAP	;set collision type
 	s_set_alvar		W,y,al_ptr,playpt	;set the object target to player
 
+.boltdone
 	s_set_alvar		B,x,al_sbyte4,#0	
 ;	s_set_objtobechild	y,x,#1
 ;	s_remove_child	y,x
@@ -5418,21 +5427,8 @@ fifthplayer_strat
 
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_jmp_varNOTZERO	B,playerfive_rollZvel,.nroll
-
-	s_beqdec_var		B,playerfive_rolldelay,.lragain
-	s_jmp_anyLR5keyup	.nroll
-	s_jmp_anylr5keydown	.nroll,last
-	s_set_var		B,playerfive_rollZvel,#-32	
-	s_set_var		B,playerfive_rollZoff,#0
-	s_jmp_keyup		left5,.isright
-	s_set_var		B,playerfive_rollZvel,#32	
-	s_set_var		B,playerfive_rollZoff,#0
-.isright
-.lragain
-	s_jmp_anyLR5keyup	.nroll
-	s_set_var		B,playerfive_rolldelay,#3
-.nroll
+	lda	pressedrollfive
+	s_barrelrolltap	playerfive_rolldelay,playerfive_rollZvel,playerfive_rollZoff,#5*3
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	
 	s_and_var		B,keyflags5,#~kf_lrkeydown
@@ -5479,19 +5475,7 @@ labelit1xtc
 	s_achase_alvar		B,x,al_rotz,#0,3
 .nhptc
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_jmp_varNOTZERO	B,playerfive_rollZvel,.zroll
-	s_achase_var		B,playerfive_rollZoff,#0,3
-	s_brl			.zrcont
-.zroll
-	s_add_vars		B,playerfive_rollZoff,playerfive_rollZvel
-.noxtrabr
-	s_jmp_varpl		B,playerfive_rollZvel,.zrispl
-	s_add_var		B,playerfive_rollZvel,#2
-	s_bra			.zrcont
-.zrispl       	
-	s_sub_var		B,playerfive_rollZvel,#2
-.zrcont
-	s_add_alvar		B,x,al_rotz,playerfive_rollZoff
+	s_advance_roll	playerfive_rollZvel,playerfive_rollZoff
 	
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -5622,16 +5606,8 @@ labelit1xtc
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-	lda	specialdelayfive
-	cmp	#0
-	bpl	.mustdec
-	bra	.okdoit
-.mustdec
-	dec	specialdelayfive
-	jmp	.npfa
-
-.okdoit
-	s_set_var		B,specialdelayfive,#0
+	s_elapsedcountdown	specialdelayfive,visualticks
+	lbne	.npfa
 
 	a8
 	lda	scopemode
@@ -5640,28 +5616,30 @@ labelit1xtc
 	and	#$10
 	bne	.timetoscopenuke
 .noscopeshoot2
-	s_jmp_keyup		a5,.npfa
-	s_jmp_lastkeydown	a5,.npfa
+	s_jmp_notpressed	a5,.npfa
 .timetoscopenuke
 	lda	godmode
-	bne	.godmodeb
-	s_set_var		B,specialdelayfive,#10
-	bra	.startcountdown
-.godmodeb
-	s_set_var	B,specialdelayfive,#1	
-	bra	.skipcount
-.startcountdown
-	s_beqdec_var		W,speccntfive,.npfa	
-.skipcount
-	trigse			$31
+	bne	.launchbomb
+	s_jmp_varZERO		W,speccntfive,.npfa
+.launchbomb
 	s_weapon_pos		#0,#0,#80>>weapon_scale
 	s_weapon_rot		#0,#0
 ;	s_fire_weapon		x,NUKE2,.npfa
 	jsl	fire_nuke5
+	cpy	#0
+	beq	.npfa
 ;	s_set_alvar		B,y,al_sbyte4,#2
 	lda	godmode
-	bne	.npfa
+	bne	.godmodeb
+	s_dec_var		W,speccntfive
 	s_dec_var		W,specwepcntfivetemp
+	lda	#10
+	bra	.commitbomb
+.godmodeb
+	lda	#1
+.commitbomb
+	sta	specialdelayfive
+	trigse			$31
 	
 .npfa
 

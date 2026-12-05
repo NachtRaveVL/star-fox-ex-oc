@@ -1015,6 +1015,21 @@ analoguent	equ	11	; Analogue NT
 	alc	pendingframeticks,1	; Video ticks collected across render-only transfers.
 	alc	stratframeticks,1	; Video ticks consumed by this full strategy update.
 	alc	renderframeticks,1	; Elapsed video ticks for the current rendered frame.
+	; IRQ samples and pending presses, in pad order.
+	alc	sampledpadlow,5
+	alc	queuedpadpress,5
+	alc	queuedrollpress,5
+	; A full strategy update sees one snapshot of the pending presses.
+	alc	pressedcontl0,1
+	alc	pressedcontl1,1
+	alc	pressedcon3,1
+	alc	pressedcon4,1
+	alc	pressedcon5,1
+	alc	pressedroll,1
+	alc	pressedrolltwo,1
+	alc	pressedrollthree,1
+	alc	pressedrollfour,1
+	alc	pressedrollfive,1
 
 	IFGT	wmempt-$2000
 	printf	"%n%nTOO MANY ALCS USED%n%n"

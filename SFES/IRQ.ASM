@@ -1435,10 +1435,11 @@ irqbit3	lda	noirqbit3
 	sta	con5
 	a8
 .nomulti
+	a8
+	jsl	latchgameinput_l
 
 ;--------------NTT PAD READ - FOR NORMAL GAMEPLAY-----------
 
-	a8
 	stz	jptrig+0
 	stz	jptrig+1
 	stz jpread+0
