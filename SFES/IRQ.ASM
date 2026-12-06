@@ -15,7 +15,33 @@ NOBGTRANS	=	0
 
 	shorta
 	shorti
-irqcode_l	ldx	trans_flag
+irqcode_l
+	; Sample before bitmap transfers run across the next auto-joypad latch.
+	lda	trans_flag
+	cmp	#8
+	bcs	.dispatch
+	lda	mousemode
+	beq	.dispatch
+	lda	fpsspeed
+	cmp	#2
+	bne	.dispatch
+	lda	gameflags2
+	and	#gf2_ingame
+	beq	.dispatch
+	lda	mouse_x1
+	pha
+	lda	mouse_y1
+	pha
+	i16
+	jsr	mouse_read2
+	jsl	latchmousemotion_l
+	pla
+	sta	mouse_y1
+	pla
+	sta	mouse_x1
+	i8
+.dispatch
+	ldx	trans_flag
 	jmp	(.tab&WM,x)
 .tab	irv	irqblank
 	irv	irqbit1		;2
@@ -1411,11 +1437,20 @@ irqbit3	lda	noirqbit3
 	and	joy1l
 	sta	trig0
 	jsr	getcont0
+	shorta			; getcont0 returns with an 8-bit accumulator.
 	lda	cont1
 	sta	cont1l
 	lda	mousemode
 	beq	.donehack
+	lda	fpsspeed
+	cmp	#2
+	bne	.readmouse
+	lda	gameflags2
+	and	#gf2_ingame
+	bne	.donehack		; Already sampled at the start of the IRQ.
+.readmouse
 	jsr	mouse_read2
+	jsl	latchmousebuttons_l
 ;	jsr	scope_read	
 .donehack
 	a8

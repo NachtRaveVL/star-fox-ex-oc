@@ -4793,7 +4793,10 @@ twoplayer_strat
 	and	#$80
 	bne	.skipy
 .noscopeshoot
-	s_jmp_keyup		y2,.shootdone
+	lda	cont1
+	ora	pressedcont1
+	and	#key_y
+	lbeq	.shootdone
 .skipy
 ;	s_jmp_lastkeydown	y2,.shootdone	;shoot once
 	lda	weaponnumberptwo

@@ -5553,7 +5553,10 @@ labelit1xtc
 	and	#$80
 	bne	.skipy
 .noscopeshoot
-	s_jmp_keyup		y5,.shootdone
+	lda	con5+1
+	ora	pressedcon5h
+	and	#mty
+	lbeq	.shootdone
 .skipy
 ;	s_jmp_lastkeydown	y2,.shootdone	;shoot once
 	lda	weaponnumberpfive

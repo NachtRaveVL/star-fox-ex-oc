@@ -134,6 +134,9 @@ initgame_l
 
 	ai16
 	stz	levelfinished
+	stz	queuedmousex
+	stz	sampledmousebuttons		; Also clear the held-button snapshot.
+	stz	queuedmousepress		; Also clear the pending-action snapshot.
 	stz	circleanim
 	stz	mapcnt
 	stz	lastplayz
@@ -150,6 +153,7 @@ initgame_l
 	a8
 	lda	gameframe
 	sta	visualframe
+	stz	mousechordtime
 ;	lda	#1
 ;	sta	shieldon
 	stz	showtype

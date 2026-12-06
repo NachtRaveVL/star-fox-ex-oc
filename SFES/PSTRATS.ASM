@@ -3262,23 +3262,15 @@ playermove_srou
 
 
 ;--------------------------------------
-; Boost and brake duration use the reference clock. The mouse also
-; uses this byte for its trigger-swap states, which advance one at a time.
+; Boost and brake duration use the reference clock for either controller.
 	lda	al_sbyte5,x
 	beq	.dtsi
-	lda	mousemode
-	beq	.throttletick
-	dec	al_sbyte5,x
-	bra	.throttlestate
-.throttletick
-	lda	al_sbyte5,x
 	sec
 	sbc	visualticks
 	bcs	.throttlestore
 	lda	#0
 .throttlestore
 	sta	al_sbyte5,x
-.throttlestate
 	bne	.dtsi
 	s_and_var		B,pshipflags2,#~(psf2_boosting!psf2_braking)
 .dtsi
@@ -3311,65 +3303,38 @@ playermove_srou
 	jmp			.no_pctrl
 .ctrl
 
-
-;--------------------------------------
-; speed.
-
-	s_jmp_alvarNOTZERO		B,x,al_sbyte5,.npsd
-
-	lda.l			m_boostanim
-	cmp			#40
-	lbcc			.npsd
-
+; A second chord within the mouse window changes the next throttle action.
 	lda	mousemode
-	lbeq	.nomouse4
-	lda	boostorbrake
-	lbne	.nomouse4
-	s_jmp_alvareq	B,x,al_sbyte5,#70,.noswapper2
-	lda	mouse_sw1
-	cmp	#3
-	beq	.mousebooststuff
-	bra	.nomouse3
-.mousebooststuff
-	s_jmp_alvareq	B,x,al_sbyte6,#1,.boostitup			;if sbyte 6 is 1, don't process any of this, time is up
-
-	s_jmp_alvareq	B,x,al_sbyte5,#0,.setit				;if sbyte 5 is 0, set it to the timer value
-	s_sub_alvar		B,x,al_sbyte5,#1					;otherwise, subtract 1
-	s_jmp_alvareq	B,x,al_sbyte5,#1,.noswapper			;if sbyte 5 is 1, jump to .noswapper
-
-	lda	mouse_swt1							
-	cmp	#3
-	beq	.swaptobrake									;if mouse trigger is 3, go to .swaptobrake
-	bra	.boostitup										;otherwise, boost it like normal
-	
-.noswapper
-	s_set_alvar		B,x,al_sbyte6,#1					;no more opportunity until this is reset
-	s_set_alvar		B,x,al_sbyte5,#50
-	bra	.boostitup										;continue boosting
-
-.noswapper2
-	s_set_alvar		B,x,al_sbyte6,#0					;reset sbyte5/6
-	s_set_alvar		B,x,al_sbyte5,#0
-	bra	.nomouse4
-	
-.swaptobrake											;when ready to swap, go here
+	beq	.throttleready
+	lda	pressedmouse
+	and	#mousepressswap
+	beq	.throttleready
 	turnonoff	boostorbrake
-	s_set_alvar		B,x,al_sbyte5,#60					;frame timer for brake
-	s_set_alvar		B,x,al_sbyte6,#0
-	bra	.nomouse4
-.setit
-	s_set_alvar		B,x,al_sbyte5,#10					;frame timer
-	s_set_alvar		B,x,al_sbyte6,#0
-	bra	.boostitup
-	
-.nomouse3
-	s_jmp_alvareq	B,x,al_sbyte5,#0,.nomouse4
-	s_jmp_alvareq	B,x,al_sbyte5,#50,.noswapper2
-	s_sub_alvar		B,x,al_sbyte5,#1
+.throttleready
+	s_jmp_alvarNOTZERO	B,x,al_sbyte5,.npsd
 
-.nomouse4
-	s_jmp_keyup		x,.notboosting
-;	s_jmp_keydown		b,.npsi
+	lda.l	m_boostanim
+	cmp	#40
+	lbcc	.npsd
+
+	lda	contl0
+	ora	pressedcontl0
+	and	#key_xl
+	bne	.boostitup
+	lda	mousemode
+	lbeq	.notboosting
+	lda	playermousebuttons
+	cmp	#3
+	beq	.mousethrottle
+	lda	pressedmouse
+	and	#mousepresschord
+	lbeq	.notboosting
+.mousethrottle
+	lda	boostorbrake
+	beq	.boostitup
+	s_and_var	B,pshipflags2,#~psf2_boosting
+	lbra	.brake
+
 .boostitup
 	lda	frozen
 	lbne	.npsi
@@ -3443,56 +3408,10 @@ playermove_srou
 	s_and_var		B,pshipflags2,#~psf2_boosting
 .npsi
 ;--------------------------------------------------------
-	lda	mousemode
-	lbeq	.nomousebrake
-	lda	boostorbrake
-	lbeq	.nomousebrake
-	s_jmp_alvareq	B,x,al_sbyte5,#60,.noswapper21
-	lda	mouse_sw1
-	cmp	#3
-	beq	.mousebrakestuff
-	bra	.nomousebrake2
-	
-.mousebrakestuff
-	s_jmp_alvareq	B,x,al_sbyte6,#1,.brake			;if sbyte 6 is 1, don't process any of this, time is up
-
-	s_jmp_alvareq	B,x,al_sbyte5,#0,.setit1				;if sbyte 5 is 0, set it to the timer value
-	s_sub_alvar		B,x,al_sbyte5,#1					;otherwise, subtract 1
-	s_jmp_alvareq	B,x,al_sbyte5,#1,.noswapper1			;if sbyte 5 is 1, jump to .noswapper
-
-	lda	mouse_swt1							
-	cmp	#3
-	beq	.swaptobrake1								;if mouse trigger is 3, go to .swaptobrake
-	bra	.brake										;otherwise, boost it like normal
-	
-.noswapper1
-	s_set_alvar		B,x,al_sbyte6,#1					;no more opportunity until this is reset
-	s_set_alvar		B,x,al_sbyte5,#50
-	bra	.brake										;continue boosting
-
-.noswapper21
-	s_set_alvar		B,x,al_sbyte6,#0					;reset sbyte5/6
-	s_set_alvar		B,x,al_sbyte5,#0
-	bra	.brake
-	
-.swaptobrake1											;when ready to swap, go here
-	turnonoff	boostorbrake
-	s_set_alvar		B,x,al_sbyte5,#70
-	s_set_alvar		B,x,al_sbyte6,#1
-	bra	.brake
-.setit1
-	s_set_alvar		B,x,al_sbyte5,#10
-	s_set_alvar		B,x,al_sbyte6,#0
-	bra	.brake
-	
-.nomousebrake2
-	s_jmp_alvareq	B,x,al_sbyte5,#0,.nomousebrake
-	s_jmp_alvareq	B,x,al_sbyte5,#50,.noswapper21
-	s_sub_alvar		B,x,al_sbyte5,#1
-
-
-.nomousebrake
-	s_jmp_keyup		b,.notbraking
+	lda	cont0
+	ora	pressedcont0
+	and	#key_b
+	lbeq	.notbraking
 
 
 .brake
@@ -4205,10 +4124,14 @@ playerfire_srou
 .nogodnukes
 	lda	mousemode
 	beq	.nomousebomb
-	lda	mouse_sw1
-	cmp	#2
+	lda	pressedmouse
+	bit	#mousepressbomb
+	bne	.bombit
+	bit	#mousepresschord
 	bne	.nomousebomb
-	bra	.bombit
+	lda	playermousebuttons
+	cmp	#2
+	beq	.bombit
 
 .nomousebomb
 	s_jmp_notpressed	a,.npfa
@@ -4266,8 +4189,12 @@ playerfire_srou
 
 	lda	mousemode
 	beq	.nomouse
-	
-	lda	mouse_sw1
+	lda	pressedmouse
+	bit	#mousepressfire
+	bne	.goaheadandfire
+	bit	#mousepresschord
+	bne	.nomouse
+	lda	playermousebuttons
 	cmp	#1
 	beq	.goaheadandfire
 ;	jmp	.resetfirecnt
@@ -4275,7 +4202,10 @@ playerfire_srou
 .nomouse
 	
 .normalfirestuff
-	s_jmp_keyup		y,.resetfirecnt
+	lda	cont0
+	ora	pressedcont0
+	and	#key_y
+	lbeq	.resetfirecnt
 
 .goaheadandfire
 	s_firecooldown	firedelay,.npfy	; A fresh press can fire immediately.

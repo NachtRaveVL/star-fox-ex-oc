@@ -1047,6 +1047,31 @@ viewsteplimit	equ	5*2
 	alc	outviewdistafter,2
 	alc	outdistafter,2
 
+	; Mouse movement from IRQs between full strategy updates.
+	alc	queuedmousex,1
+	alc	queuedmousey,1
+	alc	sampledmousebuttons,1
+	alc	playermousebuttons,1
+	alc	queuedmousepress,1
+	alc	pressedmouse,1
+	alc	mousechordtime,1
+
+	; Upper controller bytes hold Y (fire) and B (brake).
+	alc	sampledpadhigh,5
+	alc	queuedpadhigh,5
+	alc	pressedcont0,1
+	alc	pressedcont1,1
+	alc	pressedcon3h,1
+	alc	pressedcon4h,1
+	alc	pressedcon5h,1
+
+; Pending actions from distinct mouse packets. Both buttons form a chord.
+mousepressfire	equ	1
+mousepressbomb	equ	2
+mousepresschord	equ	4
+mousepressswap	equ	8
+mousechordlimit	equ	10*3
+
 	IFGT	wmempt-$2000
 	printf	"%n%nTOO MANY ALCS USED%n%n"
 	fail

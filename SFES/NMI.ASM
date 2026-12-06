@@ -242,6 +242,10 @@ nmihan
 	jsl	irqcode_l
 	a8
 	inc	framec
+	lda	mousechordtime
+	beq	.nomousechord
+	dec	mousechordtime
+.nomousechord
 	lda	timeupr
 	IFEQ	NONMIHAN
 	bra	.exit ; branch to .exit sublabel

@@ -3756,7 +3756,10 @@ labelit
 	and	#$80
 	bne	.skipy
 .noscopeshoot
-	s_jmp_keyup		y3,.shootdone
+	lda	con3+1
+	ora	pressedcon3h
+	and	#mty
+	lbeq	.shootdone
 .skipy
 ;	s_jmp_lastkeydown	y2,.shootdone	;shoot once
 	lda	weaponnumberpthree
@@ -4421,7 +4424,10 @@ labelit1
 	and	#$80
 	bne	.skipy
 .noscopeshoot
-	s_jmp_keyup		y4,.shootdone
+	lda	con4+1
+	ora	pressedcon4h
+	and	#mty
+	lbeq	.shootdone
 .skipy
 ;	s_jmp_lastkeydown	y2,.shootdone	;shoot once
 	lda	weaponnumberpfour
