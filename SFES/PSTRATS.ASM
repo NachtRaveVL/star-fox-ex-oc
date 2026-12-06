@@ -172,7 +172,7 @@ pcolB_Istrat
 .bady
 
 	s_set_objtobeplayer	y
-	s_set_alvar		B,y,al_sbyte1,#player_hitflashfrms	
+	s_set_alvar		B,y,al_sbyte1,#player_hitflashfrms*3+1
 	s_set_var		B,screenflashcnt,#screenflashbodyfrms
 	s_set_var		B,screenflashtype,#screenflashbodytype
 	s_set_collstrat		x,pcolB_strat
@@ -186,7 +186,7 @@ pcolB_strat
 
 	s_jmp_varZERO		W,pcollobj_b,.nfl
 
-	s_set_alvar		B,y,al_sbyte1,#player_hitflashfrms	
+	s_set_alvar		B,y,al_sbyte1,#player_hitflashfrms*3+1
 
 
 	s_jmp_varAND		B,pshipflags2,#psf2_wireship,.halfcol
@@ -2631,12 +2631,20 @@ viewmove_srou
 
 ; view distance
 	s_jmp_varAND	B,pstratflags,#pstf_novdistC,.novc
-	s_achase_var	W,outdist,viewdist,3
+	jsl	viewfollow_l
 .novc
 
 
 	s_add_var		W,pviewposz,pviewvelz
+	lda	visualticks
+	beq	.coasted
+.coast
+	pha
 	s_Fchase_var2alvar	W,x,pviewvelz,al_vz,1
+	pla
+	dec	a
+	bne	.coast
+.coasted
 
 
 	a16
@@ -2657,12 +2665,26 @@ viewmove_srou
 	bne	.noresume
 	s_set_var		B,player_tospeed,player_medspeed
 .noresume
+	lda	visualticks
+	beq	.normspd
+.positionstep
+	pha
 	s_achase_var		W,pviewposz,player_posz,3
+	pla
+	dec	a
+	bne	.positionstep
 
 .normspd
 	lda	frozen
 	bne	.noresume2
+	lda	visualticks
+	beq	.noresume2
+.speedstep
+	pha
 	s_speedto		x,player_tospeed,2
+	pla
+	dec	a
+	bne	.speedstep
 .noresume2
 .nvchase
 ;---------------------------------------------
@@ -2836,11 +2858,7 @@ playermove_srou
 	lda	ponedead
 	cmp	#0
 	lbeq	.nothingtoseehere
-	lda	ponerevivedelay
-	cmp	#1
-	beq	.revivepone
-	lbpl	.decponerevive
-	jmp	.nothingtoseehere
+	s_revivecountdown	ponerevivedelay,.nothingtoseehere,.npsc
 .revivepone
 	lda	lives
 	cmp	#0
@@ -2949,9 +2967,6 @@ playermove_srou
 	s_set_strat			x,playerinnucleus_Istrat
 .done
 	bra	.nothingtoseehere
-.decponerevive
-	dec	ponerevivedelay
-	jmp	.npsc
 ;----------------------------------------------------
 .nothingtoseehere
 
@@ -2961,8 +2976,7 @@ playermove_srou
 	s_jmpNOT_varAND		B,pshipflags2,#psf2_wireship,.notwire
 	s_jmp_varlesseq		B,pnumhits,#3-1,.iswire
 	
-	s_beqdec_var		B,wireendflash,.backtonorm
-	s_jmp_varAND		B,wireendflash,#3,.wire
+	s_wirecountdown	wireendflash,.backtonorm,.wire
 	stz			shieldup
 	a16
 
@@ -3004,21 +3018,14 @@ playermove_srou
 .nochange
 	s_and_var		B,pshipflags2,#~psf2_wireship
 .iswire    
-	s_set_var		B,wireendflash,#50
+	s_set_var		B,wireendflash,#50+1
 .notwire    
 
 ;-------------------------------------------------------------------
 
-	s_beqdec_alvar		B,x,al_sbyte1,.nhfl
-	s_set_var2rnd		viewshakeX,#15
-	s_sub_var		B,viewshakeX,#7
-	s_set_var2rnd		viewshakeY,#15
-	s_sub_var		B,viewshakeY,#7
-	s_set_var2rnd		viewshakeZ,#15
-	s_sub_var		B,viewshakeZ,#7
-	s_jmp_notdelay		1,.done2
-	s_set_alsflag		x,hitflash
-	s_set_alsflag		x,nohitaffect
+	s_hitcountdown	al_sbyte1,.nhfl
+	jsl	playerhitshake_l
+	s_playerhitphase	.done2,0
 	s_bra			.done2
 
 .nhfl
@@ -3532,6 +3539,53 @@ playermove_srou
 	s_bne			.no_pctrl
 
 
+	lda	pressedroll
+	s_barrelrolltap	player_rolldelay,player_rollZvel,player_rollZoff,#5*3
+
+
+	s_and_var		B,keyflags,#~kf_LRkeydown
+	s_jmp_keyup		left,.nlk
+	s_or_var		B,keyflags,#kf_LRkeydown
+	s_jmp_lastkeydown	left,.nrk2
+	s_or_var		B,keyflags,#kf_Lkeydown
+	s_brl			.nrk2
+.nlk
+	s_jmp_keyup		right,.nrk2
+	s_and_var		B,keyflags,#~kf_Lkeydown
+.nrk2
+
+	s_jmp_keyup		right,.nrk
+	s_or_var		B,keyflags,#kf_LRkeydown
+	s_jmp_lastkeydown	right,.nlk2
+	s_and_var		B,keyflags,#~kf_Lkeydown
+	s_brl			.nlk2
+.nrk
+	s_jmp_keyup		left,.nlk2
+	s_or_var		B,keyflags,#kf_Lkeydown
+.nlk2
+
+	; Sample edges once. Pad steering and damping run on the reference clock.
+	; Mouse packets describe motion since the last poll, so use each one once.
+	lda	mousemode
+	beq	.padsteer
+	lda	#1
+	bra	.steerstep
+.padsteer
+	lda	visualticks
+	lbeq	.steerdone
+.steerstep
+	pha
+	jsr	.steerinput
+	jsr	.dampsteer
+	pla
+	dec	a
+	lbeq	.steerdone
+	pha
+	jsr	.aimsteer
+	pla
+	bra	.steerstep
+
+.steerinput
 ;----------------------------------------------------
 ; movement left/right.
 
@@ -3814,37 +3868,6 @@ playermove_srou
 .nhjr
 
 
-	lda	pressedroll
-	s_barrelrolltap	player_rolldelay,player_rollZvel,player_rollZoff,#5*3
-
-
-	s_and_var		B,keyflags,#~kf_LRkeydown
-	s_jmp_keyup		left,.nlk
-	s_or_var		B,keyflags,#kf_LRkeydown
-	s_jmp_lastkeydown	left,.nrk2
-	s_or_var		B,keyflags,#kf_Lkeydown
-	s_brl			.nrk2
-.nlk
-	s_jmp_keyup		right,.nrk2
-	s_and_var		B,keyflags,#~kf_Lkeydown
-.nrk2
-
-	s_jmp_keyup		right,.nrk
-	s_or_var		B,keyflags,#kf_LRkeydown
-	s_jmp_lastkeydown	right,.nlk2
-	s_and_var		B,keyflags,#~kf_Lkeydown
-	s_brl			.nlk2	 
-.nrk
-	s_jmp_keyup		left,.nlk2
-	s_or_var		B,keyflags,#kf_Lkeydown
-.nlk2
-
-
-
-
-
-
-
 	s_jmpNOT_varAND		B,keyflags,#kf_LRkeydown,.nhtr
 	s_jmpNOT_varAND		B,keyflags,#kf_Lkeydown,.nhtl
 	s_add_var		B,player_Ztilt,#deg45/3
@@ -3863,22 +3886,18 @@ playermove_srou
 
 .noLRkeys
 
-.no_pctrl
-
 
 	s_Achase_var		B,player_Ztilt,#0,3
 ;	d_print_var		B,player_Ztilt,1
 
 .nhptc
+	rts
 
-;-----------------------------------------------------------------------
-
+.dampsteer
 	lda	mousemode
 	bne	.nocentery
 	s_Achase_var		W,plroty,#0,3
 .nocentery
-
-	s_clr_alsflag		x,colldisable
 
 ;-------------------------------------------------------------------
 ; Z rotation chase.
@@ -3890,6 +3909,27 @@ playermove_srou
 	bne	.nocenterx
 	s_Achase_var	W,plrotx,#0,3
 .nocenterx
+	s_limit_var	W,plrotz,-$600,$600
+	rts
+
+.aimsteer
+	s_copy_var2alvar	B,x,al_rotx,plrotx+1
+	s_copy_var2alvar	B,x,al_roty,plroty+1
+	s_add_alvar		B,x,al_roty,player_turnrot+1
+	rts
+
+.no_pctrl
+	lda	visualticks
+	beq	.steerdone
+.steerrecover
+	pha
+	s_achase_var	B,player_Ztilt,#0,3
+	jsr	.dampsteer
+	pla
+	dec	a
+	bne	.steerrecover
+.steerdone
+	s_clr_alsflag	x,colldisable
 
 	STZ			pmovelimit
 
@@ -3905,9 +3945,7 @@ playermove_srou
 	s_limit_var		W,plrotz,-$600,$600					;Limits world Z rotation
 	
 	
-	s_copy_var2alvar	B,x,al_rotx,plrotx+1
-	s_copy_var2alvar	B,x,al_roty,plroty+1
-	s_add_alvar		B,x,al_roty,player_turnrot+1
+	jsr	.aimsteer
 	s_copy_var2alvar	B,x,al_rotz,plrotz+1
 	s_add_alvar		B,x,al_rotz,player_ztilt
 	s_add_alvar		B,x,al_rotz,player_zshake+1
@@ -4366,7 +4404,7 @@ playerdead_Istrat
 
 ;	ifne	ponedead
 	s_set_alsflag	x,invisible
-	s_set_var	B,ponerevivedelay,#70
+	s_set_var	B,ponerevivedelay,#70*3+1
 	s_set_expstrat	x,0
 ;	endc
 
@@ -5033,7 +5071,7 @@ bouncedeath_strat
 
 ;	ifne	ponedead
 ;	s_set_alsflag	x,invisible
-	s_set_var	B,ponerevivedelay,#70
+	s_set_var	B,ponerevivedelay,#70*3+1
 	s_set_expstrat	x,0
 ;	endc
 

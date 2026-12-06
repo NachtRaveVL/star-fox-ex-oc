@@ -17,6 +17,9 @@
 	global	addvecs_l
 	global	addvecs0_l
 	global	addalvecs_l
+	global	addcoopvecs_l,coopsteer_l,coopcutscenefollow_l
+	global	playerhitshake_l
+	global	viewzoom_l,viewfollow_l,finishviewsteps_l
 	global	initlasertime_l,movelaser_l
 	global	find_object_l
 	global	findtarget_l

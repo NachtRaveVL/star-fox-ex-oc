@@ -76,6 +76,7 @@ briefing_l
 	lda	#1
 	sta	dogyirq
 	stz	gameframe
+	stz	visualframe
 	stz	gameframe+1
 
 	lda	defaulttrain
@@ -295,6 +296,7 @@ conttraining
 	lda	#1
 	sta	lives
 	stz	gameframe
+	stz	visualframe
 	stz	gameframe+1
 .lp3	jsl	setblack_l
 	jsl	transfer_l

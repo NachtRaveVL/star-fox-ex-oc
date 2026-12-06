@@ -3413,6 +3413,10 @@ foxy_shape	equ	clam
 
 thirdplayer_Istrat
 	s_start_strat
+	a16
+	stz	coopfracthree
+	stz	coopfracthree+2
+	a8
 	s_set_alptrs	x,thirdplayer_strat,playerthreecol_Istrat,playerthreedead_Istrat
 	s_set_aldata	x,#100,#friendAP
 	s_set_colltype	x,friend
@@ -3438,12 +3442,11 @@ thirdplayer_strat
 	s_copy_alvar2var	W,y,targety,al_worldy
 	s_add_var		W,targety,#100
 	s_sub_var		W,targetx,#100
-	s_achase_alvar	W,x,al_worldy,targety,3
-	s_achase_alvar	W,x,al_worldx,targetx,3
+	s_coopformation
 .nofuckery
 
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
-	s_add_vecs2pos		x
+	s_coopdrift	coopfracthree
 	s_add_playerZ		x
 	s_jmp_higher		x,#maxpmoveY,.ok
 	s_set_alvar		W,x,al_worldy,#maxpmoveY
@@ -3470,8 +3473,7 @@ thirdplayer_strat
 	
 	lda	inascene
 	beq	.notincutscene
-	s_achase_alvar2alvar	W,x,al_worldx,y,al_worldx,3
-	s_achase_alvar2alvar	W,x,al_worldy,y,al_worldy,3
+	jsl	coopcutscenefollow_l
 ;	s_achase_alvar2alvar	B,x,al_rotx,y,al_rotx,3
 ;	s_achase_alvar2alvar	B,x,al_roty,y,al_roty,3
 	jmp	threeplayerkill
@@ -3542,22 +3544,22 @@ thirdplayer_strat
 	s_jmp_alvarmore.w		W,y,al_worldy,#-60,.expand
 	s_jmp_alvarless		W,x,al_worldy,#-250,.expand
 	s_jmp_alvarless.w		W,y,al_worldy,#-250,.expand	
-	s_Achase_var    W,viewdist,#250,3
-	s_Achase_var    W,outviewdist,#250,3
-	s_Achase_var    W,outdist,#250,3
-	jmp	.doneexpand
+	a16
+	lda	#250
+	bra	.chasezoom
 
 	
 .expand
-	s_Achase_var    W,viewdist,#600,3
-	s_Achase_var    W,outviewdist,#600,3
-	s_Achase_var    W,outdist,#600,3
-	jmp	.doneexpand
+	a16
+	lda	#600
+	bra	.chasezoom
 
 .expand2
-	s_Achase_var    W,viewdist,#1100,3
-	s_Achase_var    W,outviewdist,#1100,3
-	s_Achase_var    W,outdist,#1100,3
+	a16
+	lda	#1100
+.chasezoom
+	jsl	viewzoom_l
+	shorta			; The camera helper returns with an 8-bit accumulator.
 .doneexpand
 
 
@@ -3570,8 +3572,7 @@ thirdplayer_strat
 	s_jmpNOT_varAND		B,pthreeshipflags2,#ptwosf2_wireship,.notwire
 	s_jmp_varlesseq		B,pthreenumhits,#3-1,.iswire
 	
-	s_beqdec_var		B,wirethreeendflash,.backtonorm
-	s_jmp_varAND		B,wirethreeendflash,#3,.wire
+	s_wirecountdown	wirethreeendflash,.backtonorm,.wire
 ;	stz			shieldup
 	lda	shpmode
 	beq	.normp2shp
@@ -3603,7 +3604,7 @@ thirdplayer_strat
 .nochange
 	s_and_var		B,pthreeshipflags2,#~ptwosf2_wireship
 .iswire    
-	s_set_var		B,wirethreeendflash,#50
+	s_set_var		B,wirethreeendflash,#50+1
 .notwire    
 
 
@@ -3655,6 +3656,11 @@ labelit
 	s_jmp_keyup		left3,.nlk2
 	s_or_var		B,keyflags3,#kf_lkeydown
 .nlk2
+	; Bank, barrel roll, and wobble all modify the same stored angle.
+	lda	visualticks
+	lbeq	.bankdone
+.bankstep
+	pha
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 	s_jmpNOT_varAND		B,keyflags3,#kf_lrkeydown,.nhtr
@@ -3678,44 +3684,25 @@ labelit
 	s_achase_alvar		B,x,al_rotz,#0,3
 .nhptc
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_advance_roll	playerthree_rollZvel,playerthree_rollZoff
+	s_rollstep	playerthree_rollZvel,playerthree_rollZoff
+	s_jmpNOT_varAND		B,playerflymode,#pfm_wobble,.nwob
+	s_set_var2vartab	B,B,B,playerthree_Zrotfloat,playerthree_Zrotfloatptr,twopZrotfloattab
+.vcont
+	s_add_alvar		B,x,al_rotz,playerthree_Zrotfloat
+	s_add_var		B,playerthree_Zrotfloatptr,#1
+	s_jmp_varNE		B,playerthree_Zrotfloatptr,#twopZrotfloattab_len,.pfzptrok
+	s_set_var		B,playerthree_Zrotfloatptr,#0
+.pfzptrok
+.nwob
+	pla
+	dec	a
+	lbne	.bankstep
+.bankdone
 	
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_jmp_keyup		jright3,.eplrc						;
-														;
-	s_sub_alvar		W,x,al_worldx,#7					;	right
-	s_Achase_alvar	B,x,al_roty,#-deg22,2				;
-
-
-.eplrc													;
-;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_jmp_keyup		jleft3,.eprrc						;
-														;
-	s_add_alvar		W,x,al_worldx,#7					;
-	s_Achase_alvar	B,x,al_roty,#deg22,2				;	left
-															
-.eprrc		
-
-	s_jmp_keydown	jleft3,.nfno
-	s_jmp_keydown	jright3,.nfno						;	center chase
-	s_achase_alvar		B,x,al_roty,#0,3
-.nfno										
-;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_jmp_keyup		jup3,.noup								;up
-	s_add_alvar		W,x,al_worldy,#7					;
-	s_Achase_alvar	B,x,al_rotx,#deg22,3
-.noup
-	s_jmp_keyup		jdown3,.nodown							;down
-	s_sub_alvar		W,x,al_worldy,#7						;
-	s_Achase_alvar	B,x,al_rotx,#-deg22,3
-
-.nodown
-
-	s_jmp_keydown	jdown3,.nfup
-	s_jmp_keydown	jup3,.nfup
-	s_achase_alvar		B,x,al_rotx,#0,3
-.nfup
+	lda	con3+1
+	jsl	coopsteer_l
 ;----------
 
 ;-------------
@@ -3755,15 +3742,6 @@ labelit
 .nmaxX
 			 
 
-	s_jmpNOT_varAND		B,playerflymode,#pfm_wobble,.nwob
-	s_set_var2vartab	B,B,B,playerthree_Zrotfloat,playerthree_Zrotfloatptr,twopZrotfloattab
-.vcont
-	s_add_alvar		B,x,al_rotz,playerthree_Zrotfloat
-	s_add_var		B,playerthree_Zrotfloatptr,#1
-	s_jmp_varNE		B,playerthree_Zrotfloatptr,#twopZrotfloattab_len,.pfzptrok
-	s_set_var		B,playerthree_Zrotfloatptr,#0
-.pfzptrok
-.nwob
 
 	s_limit_alvar		B,x,al_speed,minPspeed,maxPspeed
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3840,17 +3818,9 @@ labelit
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-	s_beqdec_alvar		B,x,al_sbyte4,.nhfl
-	s_set_var2rnd		viewshakeX,#15
-	s_sub_var		B,viewshakeX,#7
-	s_set_var2rnd		viewshakeY,#15
-	s_sub_var		B,viewshakeY,#7
-	s_set_var2rnd		viewshakeZ,#15
-	s_sub_var		B,viewshakeZ,#7
-	s_jmp_notdelay		1,done111
-	s_set_alsflag		x,hitflash
-	s_set_alsflag		x,nohitaffect
-	s_set_alsflag	x,colldisable
+	s_hitcountdown	al_sbyte4,.nhfl
+	jsl	playerhitshake_l
+	s_playerhitphase	done111,1
 	s_brl			done111
 
 
@@ -3906,13 +3876,12 @@ done111
 playerthreedead_Istrat
 	s_start_strat
 	s_set_alvar	B,x,al_hp,#0
-	lda	pthreerevivedelay
-	beq	.norm
-	cmp	#1
-	beq	.revive
-	bpl	.dec
-	
-.revive
+	s_revivecountdown	pthreerevivedelay,.norm,.end
+
+	a16
+	stz	coopfracthree
+	stz	coopfracthree+2
+	a8
 	stz	pthreerevivedelay
 	s_set_alvar	B,x,al_hp,#100
 	lda	newgameplus
@@ -3926,11 +3895,7 @@ playerthreedead_Istrat
 	s_clr_alsflag	x,colldisable
 	s_set_alptrs	x,thirdplayer_strat,playerthreecol_Istrat,playerthreedead_Istrat
 	s_end_strat
-	
-.dec
-	dec	pthreerevivedelay
-	jmp	.end
-	
+
 .norm
 	dec	livesthree
 	lda	lives
@@ -3964,7 +3929,7 @@ playerthreedead_Istrat
 	sta	pthreedead
 	lda	livesthree
 	beq	nomorep3
-	lda	#60
+	lda	#60*3+1
 	sta	pthreerevivedelay
 	s_set_alsflag	x,invisible
 	s_set_alsflag	x,colldisable
@@ -4075,14 +4040,14 @@ playerthreecol_Istrat
 .dsn
 
 .nocol	local
-	s_set_alvar	B,x,al_sbyte4,#9
+	s_set_alvar	B,x,al_sbyte4,#9*3+1
 	s_set_collstrat	x,playerthreecoltwo_Istrat
 	s_set_endcollstrat	x,playerthreecoltwo_Istrat
 	s_end_strat
 
 playerthreecoltwo_Istrat
 	s_start_strat
-	s_beqdec_alvar		B,x,al_sbyte4,.nhfl,#0
+	s_hitcountdown	al_sbyte4,.nhfl
 ;	s_set_var2rnd		viewshakeX,#15
 ;	s_sub_var		B,viewshakeX,#7
 ;	s_set_var2rnd		viewshakeY,#15
@@ -4121,6 +4086,10 @@ playerthreecoltwo_Istrat
 
 fourthplayer_Istrat
 	s_start_strat
+	a16
+	stz	coopfracfour
+	stz	coopfracfour+2
+	a8
 	s_set_alptrs	x,fourthplayer_strat,playerfourcol_Istrat,playerfourdead_Istrat
 	s_set_aldata	x,#100,#friendAP
 	s_set_colltype	x,friend
@@ -4146,12 +4115,11 @@ fourthplayer_strat
 	s_copy_alvar2var	W,y,targety,al_worldy
 	s_add_var		W,targety,#150
 	s_sub_var		W,targetx,#50
-	s_achase_alvar	W,x,al_worldy,targety,3
-	s_achase_alvar	W,x,al_worldx,targetx,3
+	s_coopformation
 .nofuckery
 
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
-	s_add_vecs2pos		x
+	s_coopdrift	coopfracfour
 	s_add_playerZ		x
 	s_jmp_higher		x,#maxpmoveY,.ok
 	s_set_alvar		W,x,al_worldy,#maxpmoveY
@@ -4178,8 +4146,7 @@ fourthplayer_strat
 	
 	lda	inascene
 	beq	.notincutscene
-	s_achase_alvar2alvar	W,x,al_worldx,y,al_worldx,3
-	s_achase_alvar2alvar	W,x,al_worldy,y,al_worldy,3
+	jsl	coopcutscenefollow_l
 ;	s_achase_alvar2alvar	B,x,al_rotx,y,al_rotx,3
 ;	s_achase_alvar2alvar	B,x,al_roty,y,al_roty,3
 	jmp	fourplayerkill
@@ -4243,22 +4210,22 @@ fourthplayer_strat
 	s_jmp_alvarmore.w		W,y,al_worldy,#-60,.expand
 	s_jmp_alvarless		W,x,al_worldy,#-250,.expand
 	s_jmp_alvarless.w		W,y,al_worldy,#-250,.expand	
-	s_Achase_var    W,viewdist,#250,3
-	s_Achase_var    W,outviewdist,#250,3
-	s_Achase_var    W,outdist,#250,3
-	jmp	.doneexpand
+	a16
+	lda	#250
+	bra	.chasezoom
 
 	
 .expand
-	s_Achase_var    W,viewdist,#600,3
-	s_Achase_var    W,outviewdist,#600,3
-	s_Achase_var    W,outdist,#600,3
-	jmp	.doneexpand
+	a16
+	lda	#600
+	bra	.chasezoom
 
 .expand2
-	s_Achase_var    W,viewdist,#1100,3
-	s_Achase_var    W,outviewdist,#1100,3
-	s_Achase_var    W,outdist,#1100,3
+	a16
+	lda	#1100
+.chasezoom
+	jsl	viewzoom_l
+	shorta			; The camera helper returns with an 8-bit accumulator.
 .doneexpand
 
 
@@ -4271,8 +4238,7 @@ fourthplayer_strat
 	s_jmpNOT_varAND		B,pfourshipflags2,#ptwosf2_wireship,.notwire
 	s_jmp_varlesseq		B,pfournumhits,#3-1,.iswire
 	
-	s_beqdec_var		B,wirefourendflash,.backtonorm
-	s_jmp_varAND		B,wirefourendflash,#3,.wire
+	s_wirecountdown	wirefourendflash,.backtonorm,.wire
 ;	stz			shieldup
 	lda	shpmode
 	beq	.normp2shp
@@ -4304,7 +4270,7 @@ fourthplayer_strat
 .nochange
 	s_and_var		B,pfourshipflags2,#~ptwosf2_wireship
 .iswire    
-	s_set_var		B,wirefourendflash,#50
+	s_set_var		B,wirefourendflash,#50+1
 .notwire    
 
 
@@ -4355,6 +4321,11 @@ labelit1
 	s_jmp_keyup		left4,.nlk2
 	s_or_var		B,keyflags4,#kf_lkeydown
 .nlk2
+	; Bank, barrel roll, and wobble all modify the same stored angle.
+	lda	visualticks
+	lbeq	.bankdone
+.bankstep
+	pha
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 	s_jmpNOT_varAND		B,keyflags4,#kf_lrkeydown,.nhtr
@@ -4378,44 +4349,25 @@ labelit1
 	s_achase_alvar		B,x,al_rotz,#0,3
 .nhptc
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_advance_roll	playerfour_rollZvel,playerfour_rollZoff
+	s_rollstep	playerfour_rollZvel,playerfour_rollZoff
+	s_jmpNOT_varAND		B,playerflymode,#pfm_wobble,.nwob
+	s_set_var2vartab	B,B,B,playerfour_Zrotfloat,playerfour_Zrotfloatptr,twopZrotfloattab
+.vcont
+	s_add_alvar		B,x,al_rotz,playerfour_Zrotfloat
+	s_add_var		B,playerfour_Zrotfloatptr,#1
+	s_jmp_varNE		B,playerfour_Zrotfloatptr,#twopZrotfloattab_len,.pfzptrok
+	s_set_var		B,playerfour_Zrotfloatptr,#0
+.pfzptrok
+.nwob
+	pla
+	dec	a
+	lbne	.bankstep
+.bankdone
 	
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_jmp_keyup		jright4,.eplrc						;
-														;
-	s_sub_alvar		W,x,al_worldx,#7					;	right
-	s_Achase_alvar	B,x,al_roty,#-deg22,2				;
-
-
-.eplrc													;
-;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_jmp_keyup		jleft4,.eprrc						;
-														;
-	s_add_alvar		W,x,al_worldx,#7				;
-	s_Achase_alvar	B,x,al_roty,#deg22,2				;	left
-															
-.eprrc		
-
-	s_jmp_keydown	jleft4,.nfno
-	s_jmp_keydown	jright4,.nfno						;	center chase
-	s_achase_alvar		B,x,al_roty,#0,3
-.nfno										
-;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	s_jmp_keyup		jup4,.noup								;up
-	s_add_alvar		W,x,al_worldy,#7						;
-	s_Achase_alvar	B,x,al_rotx,#deg22,3
-.noup
-	s_jmp_keyup		jdown4,.nodown							;down
-	s_sub_alvar		W,x,al_worldy,#7						;
-	s_Achase_alvar	B,x,al_rotx,#-deg22,3
-
-.nodown
-
-	s_jmp_keydown	jdown4,.nfup
-	s_jmp_keydown	jup4,.nfup
-	s_achase_alvar		B,x,al_rotx,#0,3
-.nfup
+	lda	con4+1
+	jsl	coopsteer_l
 ;----------
 
 ;-------------
@@ -4455,15 +4407,6 @@ labelit1
 .nmaxX
 			 
 
-	s_jmpNOT_varAND		B,playerflymode,#pfm_wobble,.nwob
-	s_set_var2vartab	B,B,B,playerfour_Zrotfloat,playerfour_Zrotfloatptr,twopZrotfloattab
-.vcont
-	s_add_alvar		B,x,al_rotz,playerfour_Zrotfloat
-	s_add_var		B,playerfour_Zrotfloatptr,#1
-	s_jmp_varNE		B,playerfour_Zrotfloatptr,#twopZrotfloattab_len,.pfzptrok
-	s_set_var		B,playerfour_Zrotfloatptr,#0
-.pfzptrok
-.nwob
 
 	s_limit_alvar		B,x,al_speed,minPspeed,maxPspeed
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -4540,17 +4483,9 @@ labelit1
 
 ;~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-	s_beqdec_alvar		B,x,al_sbyte4,.nhfl
-	s_set_var2rnd		viewshakeX,#15
-	s_sub_var		B,viewshakeX,#7
-	s_set_var2rnd		viewshakeY,#15
-	s_sub_var		B,viewshakeY,#7
-	s_set_var2rnd		viewshakeZ,#15
-	s_sub_var		B,viewshakeZ,#7
-	s_jmp_notdelay		1,done1112
-	s_set_alsflag		x,hitflash
-	s_set_alsflag		x,nohitaffect
-	s_set_alsflag	x,colldisable
+	s_hitcountdown	al_sbyte4,.nhfl
+	jsl	playerhitshake_l
+	s_playerhitphase	done1112,1
 	s_brl			done1112
 
 
@@ -4606,13 +4541,12 @@ done1112
 playerfourdead_Istrat
 	s_start_strat
 	s_set_alvar	B,x,al_hp,#0
-	lda	pfourrevivedelay
-	beq	.norm
-	cmp	#1
-	beq	.revive
-	bpl	.dec
-	
-.revive
+	s_revivecountdown	pfourrevivedelay,.norm,.end
+
+	a16
+	stz	coopfracfour
+	stz	coopfracfour+2
+	a8
 	stz	pfourrevivedelay
 	s_set_alvar	B,x,al_hp,#100
 	lda	newgameplus
@@ -4626,11 +4560,7 @@ playerfourdead_Istrat
 	s_clr_alsflag	x,colldisable
 	s_set_alptrs	x,fourthplayer_strat,playerfourcol_Istrat,playerfourdead_Istrat
 	s_end_strat
-	
-.dec
-	dec	pfourrevivedelay
-	jmp	.end
-	
+
 .norm
 	dec	livesfour
 	lda	lives
@@ -4663,7 +4593,7 @@ playerfourdead_Istrat
 	sta	pfourdead
 	lda	livesfour
 	beq	nomorep4
-	lda	#60
+	lda	#60*3+1
 	sta	pfourrevivedelay
 	s_set_alsflag	x,invisible
 	s_set_alsflag	x,colldisable
@@ -4731,14 +4661,14 @@ playerfourcol_Istrat
 .dsn
 
 .nocol	local
-	s_set_alvar	B,x,al_sbyte4,#9
+	s_set_alvar	B,x,al_sbyte4,#9*3+1
 	s_set_collstrat	x,playerfourcoltwo_Istrat
 	s_set_endcollstrat	x,playerfourcoltwo_Istrat
 	s_end_strat
 
 playerfourcoltwo_Istrat
 	s_start_strat
-	s_beqdec_alvar		B,x,al_sbyte4,.nhfl,#0
+	s_hitcountdown	al_sbyte4,.nhfl
 ;	s_set_var2rnd		viewshakeX,#15
 ;	s_sub_var		B,viewshakeX,#7
 ;	s_set_var2rnd		viewshakeY,#15

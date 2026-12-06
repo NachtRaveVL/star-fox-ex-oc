@@ -101,13 +101,14 @@ getdate:
 	getblddt.exe
 
 # Recipe to crunch palettes
-# Initialize allcols.col
+# Seed allcols.col with the first seven palette rows before appending the rest.
 init-allcols:
 	@cd DATA\GFX
 	@del col.tmp > NUL
 	@del col2.tmp > NUL
 	@del allcols.col > NUL
-	@copy NUL allcols.col > NUL
+	@inccol bg2-a.col 0 7
+	@ren col.tmp allcols.col
 
 # List of palette source files and how each should be handled
 # Both of these lists must match the order of SF/INC/KALCS.INC's list!!
@@ -156,7 +157,6 @@ ALLCOLS_PALETTES= \
 allcols.pac:
 	@echo Building ALLCOLS...
 #	       filename startline endline
-	@$(MC) bg2-a.col 0 7
 	@$(MC) bg2-b.col 0 7
 	@$(MC) bg2-c.col 0 7
 	@$(MC) bg2-d.col 0 7

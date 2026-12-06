@@ -110,6 +110,7 @@ transfer_l
 .skip
 	jsr	sampleframe
 	stz	visualticks	; Only a full strategy update advances the reference clock.
+	stz	stratframeticks
 	lda	freezestrats
 	bit	#2
 	lbne	changeobjs
@@ -492,6 +493,7 @@ accumulatevisualtime
 ; transfers can accumulate time without advancing the strategies.
 visualclock
 	stz	visualticks
+	stz	viewstepcount
 	lda	pendingframeticks
 	sta	stratframeticks
 	stz	pendingframeticks
@@ -505,6 +507,10 @@ visualclock
 	bra	.divide
 .ready
 	sta	visualfrac
+	lda	visualframe
+	clc
+	adc	visualticks
+	sta	visualframe
 	rts
 
 advancevisualclock_l
@@ -724,6 +730,7 @@ stratlp	stz	aldead
  	jsl	removedeadal_l
 	bra	.killed
 .cont
+	jsl	finishviewsteps_l
 	; Other strategy drivers also run actors during cutscenes.
 	a16
 	stz	pressedcontl0

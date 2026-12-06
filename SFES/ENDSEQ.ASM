@@ -287,6 +287,7 @@ endseq_l	php
 
 	a8i16
 	stz	gameframe
+	stz	visualframe
 	lda	#1+8
 	sta	bgmode
 	lda	#1+2+4
@@ -444,7 +445,8 @@ dostratlist	php
 .killal	ldy	_next,x
  	jsl	removedeadal_l
 	bra	.killed
-.cont	plb
+.cont	jsl	finishviewsteps_l
+	plb
 
 	ldx	mapvar1
 	beq	.sk
@@ -2452,6 +2454,8 @@ titleredo	a8i16
 	sta.l	m_meters
 	sta	exitintro
 	stz	gameframe
+	a8
+	stz	visualframe
 
 	a16
 	lda	#880
@@ -2557,6 +2561,7 @@ intro_l
 	sta	exitintro
 	sta.l	oncewipe
 	stz	gameframe
+	stz	visualframe
 
 .lp3	jsl	setblack_l
 	jsl	transfer_l

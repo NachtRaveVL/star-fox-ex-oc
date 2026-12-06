@@ -148,6 +148,8 @@ initgame_l
 	stz	sdpck3
 
 	a8
+	lda	gameframe
+	sta	visualframe
 ;	lda	#1
 ;	sta	shieldon
 	stz	showtype

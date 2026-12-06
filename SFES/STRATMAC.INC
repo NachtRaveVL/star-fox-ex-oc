@@ -1782,6 +1782,98 @@ s_elapsedcountdown	MACRO	; counter, elapsed ticks
 	sta	\1
 	ENDM
 
+; The respawn byte stores video ticks plus one. Zero means no pending
+; respawn, and one keeps the expired timer armed until its caller handles it.
+s_revivecountdown	MACRO	; counter, idle, waiting
+	lda	\1
+	lbeq	\2
+	sec
+	sbc	stratframeticks
+	bcc	.expired\@
+	cmp	#2
+	bcc	.expired\@
+	sta	\1
+	lbra	\3
+.expired\@
+	lda	#1
+	sta	\1
+	ENDM
+
+; The hit byte stores video ticks plus one, so the last reference step
+; stays protected even if another strategy update runs at the same time.
+s_hitcountdown	MACRO	; actor timer, unprotected
+	lda	\1,x
+	lbeq	\2
+	sec
+	sbc	stratframeticks
+	bcc	.expired\@
+	bne	.active\@
+.expired\@
+	stz	\1,x
+	lbra	\2
+.active\@
+	sta	\1,x
+	ENDM
+
+; Keep the original even-step flash and protection trigger. Catch up
+; protection if a long update passed an even step before an odd one.
+s_playerhitphase	MACRO	; skip, disable collisions
+	lda	visualframe
+	lsr	a
+	bcc	.flash\@
+	lda	visualticks
+	cmp	#2
+	lbcc	\1
+	bra	.protect\@
+.flash\@
+	s_set_alsflag	x,hitflash
+.protect\@
+	s_set_alsflag	x,nohitaffect
+	IFNE	\2
+	s_set_alsflag	x,colldisable
+	ENDC
+	ENDM
+
+; The wireframe timer stores reference steps plus one. The original
+; modulo-four flicker uses the remaining steps without the sentinel.
+s_wirecountdown	MACRO	; counter, finished, wireframe
+	lda	\1
+	lbeq	\2
+	sec
+	sbc	visualticks
+	bcc	.expired\@
+	bne	.active\@
+.expired\@
+	stz	\1
+	lbra	\2
+.active\@
+	sta	\1
+	dec	a
+	and	#3
+	lbne	\3
+	ENDM
+
+s_coopdrift	MACRO	; signed XY remainders
+	phy
+	ldy	#\1
+	jsl	addcoopvecs_l
+	ply
+	ENDM
+
+; Keep the single-player Multitap formation chase at its original pace.
+s_coopformation	MACRO
+	lda	visualticks
+	beq	.done\@
+.step\@
+	pha
+	s_achase_alvar	W,x,al_worldy,targety,3
+	s_achase_alvar	W,x,al_worldx,targetx,3
+	pla
+	dec	a
+	bne	.step\@
+.done\@
+	ENDM
+
 ; Age an 8-bit laser cooldown. A holds the excess video ticks when ready.
 s_firecooldown	MACRO	; counter, still cooling
 	lda	\1
@@ -1844,11 +1936,8 @@ s_barrelrolltap	MACRO	; delay, velocity, offset, window
 .done\@
 	ENDM
 
-s_advance_roll	MACRO	; velocity, offset
-	lda	visualticks
-	beq	.draw\@
-.step\@
-	pha
+; Apply one reference step of barrel roll and add it to the bank angle.
+s_rollstep	MACRO	; velocity, offset
 	lda	\1
 	bne	.rolling\@
 	s_achase_var	B,\2,#0,3
@@ -1866,10 +1955,6 @@ s_advance_roll	MACRO	; velocity, offset
 .store\@
 	sta	\1
 .next\@
-	pla
-	dec	a
-	bne	.step\@
-.draw\@
 	s_add_alvar	B,x,al_rotz,\2
 	ENDM
 ;-----------------------------------------------------------------------------

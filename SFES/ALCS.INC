@@ -1031,6 +1031,22 @@ analoguent	equ	11	; Analogue NT
 	alc	pressedrollfour,1
 	alc	pressedrollfive,1
 
+	; Signed remainders for XY drift between whole world units.
+	alc	coopfractwo,4
+	alc	coopfracthree,4
+	alc	coopfracfour,4
+	alc	coopfracfive,4
+	alc	visualframe,1	; Reference-step phase for frame-based player effects.
+
+	; Camera steps requested in actor order, including Player 1's follow.
+viewsteplimit	equ	5*2
+	alc	viewstepcount,1	; Bytes used in the list, or $ff if it overflowed.
+	alc	viewsteps,viewsteplimit
+	alc	viewsteptarget,2
+	alc	viewdistafter,2
+	alc	outviewdistafter,2
+	alc	outdistafter,2
+
 	IFGT	wmempt-$2000
 	printf	"%n%nTOO MANY ALCS USED%n%n"
 	fail

@@ -51,6 +51,7 @@ playeropening_Istrat
 
 ;	s_set_var	B,scramble,#50
 	stz		gameframe
+	stz	visualframe
 	
 	lda	#2
 	sta	fadedir
@@ -121,6 +122,7 @@ playeropening2_Istrat
 
 ;	s_set_var	B,scramble,#50
 	stz		gameframe
+	stz	visualframe
 	
 	lda	#2
 	sta	fadedir
@@ -367,6 +369,7 @@ playertakeoff_Istrat
 	s_set_var	B,scramble,#50
 
 	stz		gameframe
+	stz	visualframe
 
 	s_AND_var	B,gameflags2,#~gf2_stratflag1
 	s_AND_var	B,playerflymode,#~pfm_wobble

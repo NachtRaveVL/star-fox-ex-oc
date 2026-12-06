@@ -535,6 +535,338 @@ addalvecs_l
 	rtl
 
 
+; Add co-op velocity to XY over the elapsed video ticks. Y points to the
+; ship's signed fractional remainders. Z is placed relative to P1 by the caller.
+	shorta
+	longi
+addcoopvecs_l
+	lda	stratframeticks
+	cmp	#3
+	beq	addalvecs_l
+	cmp	#0
+	beq	.z
+	php
+	sei			; Keep IRQ work clear of the multiply and divide registers.
+	a16
+	lda	al_vx,x
+	jsr	coopdriftdelta
+	clc
+	adc	al_worldx,x
+	sta	al_worldx,x
+	iny
+	iny
+	lda	al_vy,x
+	jsr	coopdriftdelta
+	clc
+	adc	al_worldy,x
+	sta	al_worldy,x
+	dey
+	dey
+	plp
+	shorta
+.z
+	a16
+	lda	al_worldz,x
+	clc
+	adc	al_vz,x
+	sta	al_worldz,x
+	a8
+	rtl
+
+; The ship vector generator sign-extends each 8-bit component. Divide the
+; signed product plus the previous remainder into whole units and thirds.
+coopdriftdelta
+	longa
+	cmp	#0
+	bne	.moving
+	rts			; A remainder alone is less than one world unit.
+.moving
+	php
+	bpl	.absspeed
+	nega
+.absspeed
+	a8
+	sta.l	wrmpya
+	lda	stratframeticks
+	sta.l	wrmpyb
+	nop
+	nop
+	nop
+	nop
+	a16
+	lda.l	rdmpylr
+	plp
+	bpl	.withfrac
+	nega
+.withfrac
+	clc
+	adc.w	0,y
+	php
+	bpl	.divide
+	nega
+.divide
+	sta.l	wrdivl
+	a8
+	lda	#3
+	sta.l	wrdivb
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	a16
+	plp
+	bmi	.negative
+	lda.l	rdmpylr
+	sta.w	0,y
+	lda.l	rddivlr
+	rts
+.negative
+	lda.l	rdmpylr
+	nega
+	sta.w	0,y
+	lda.l	rddivlr
+	nega
+	rts
+
+; X follows Y by the original XY chase step during scripted sequences.
+	shorta
+	longi
+coopcutscenefollow_l
+	lda	visualticks
+	beq	.done
+.step
+	pha
+	s_achase_alvar2alvar	W,x,al_worldx,y,al_worldx,3
+	s_achase_alvar2alvar	W,x,al_worldy,y,al_worldy,3
+	pla
+	dec	a
+	bne	.step
+.done
+	rtl
+
+
+; A controlled camera can be nudged by several ships per strategy update.
+; Apply the first step at each original call site. On catch-up, replay
+; the same requests in actor order so one ship cannot dominate the zoom.
+	longa
+	longi
+viewzoom_l
+	sta	viewsteptarget
+	bra	viewstep
+
+	shorta
+viewfollow_l
+	a16
+	stz	viewsteptarget		; Follow the current viewdist instead of setting all distances.
+viewstep
+	a8
+	lda	visualticks
+	beq	.done
+	cmp	#2
+	bcc	.once
+	lda	viewstepcount
+	bmi	.once
+	beq	.record
+	jsr	viewstepunchanged
+	beq	.record
+	stz	viewstepcount		; A scripted camera change supersedes older requests.
+.record
+	lda	viewstepcount
+	cmp	#viewsteplimit
+	bcc	.room
+	lda	#$ff
+	sta	viewstepcount
+	bra	.once
+.room
+	phx
+	a16
+	and	#$00ff
+	tax
+	lda	viewsteptarget
+	sta	viewsteps,x
+	plx
+	a8
+	inc	viewstepcount
+	inc	viewstepcount
+	jsr	applyviewstep
+	a16
+	lda	viewdist
+	sta	viewdistafter
+	lda	outviewdist
+	sta	outviewdistafter
+	lda	outdist
+	sta	outdistafter
+	a8
+	rtl
+.once
+	jsr	applyviewstep
+.done
+	rtl
+
+; A script may have set the camera directly between actors. Keep that
+; position and discard obsolete catch-up requests.
+viewstepunchanged
+	a16
+	lda	viewdist
+	cmp	viewdistafter
+	bne	.done
+	lda	outviewdist
+	cmp	outviewdistafter
+	bne	.done
+	lda	outdist
+	cmp	outdistafter
+.done
+	a8
+	rts
+
+applyviewstep
+	a16
+	lda	viewsteptarget
+	lbeq	.follow
+	a8
+	s_achase_var	W,viewdist,viewsteptarget,3
+	s_achase_var	W,outviewdist,viewsteptarget,3
+	s_achase_var	W,outdist,viewsteptarget,3
+	rts
+.follow
+	a8
+	s_achase_var	W,outdist,viewdist,3
+	rts
+
+finishviewsteps_l
+	php
+	a8i16
+	lda	viewstepcount
+	beq	.done
+	bmi	.done
+	jsr	viewstepunchanged
+	bne	.done
+	lda	visualticks
+	cmp	#2
+	bcc	.done
+	dec	a
+	phx
+.tick
+	pha
+	ldx	#0
+.replay
+	a16
+	lda	viewsteps,x
+	sta	viewsteptarget
+	a8
+	jsr	applyviewstep
+	inx
+	inx
+	txa
+	cmp	viewstepcount
+	bcc	.replay
+	pla
+	dec	a
+	bne	.tick
+	plx
+.done
+	stz	viewstepcount
+	plp
+	rtl
+
+
+; A is the held pad byte. Each reference step moves seven units, split
+; across its three video ticks as 2, 2, 3. Chase tilt once per reference step.
+	shorta
+coopsteer_l
+	pha
+	lda	stratframeticks
+	asl	a
+	clc
+	adc	visualticks
+	a16
+	and	#$ff
+	sta	tpa
+	a8
+
+	lda	1,s
+	bit	#key_jright
+	beq	.noright
+	s_sub_alvar	W,x,al_worldx,tpa
+.noright
+	lda	1,s
+	bit	#key_jleft
+	beq	.noleft
+	s_add_alvar	W,x,al_worldx,tpa
+.noleft
+	lda	1,s
+	bit	#key_jup
+	beq	.noup
+	s_add_alvar	W,x,al_worldy,tpa
+.noup
+	lda	1,s
+	bit	#key_jdown
+	beq	.nodown
+	s_sub_alvar	W,x,al_worldy,tpa
+.nodown
+
+	lda	visualticks
+	lbeq	.done
+.aim
+	pha			; Keep the original order when opposite inputs are held.
+	lda	2,s
+	bit	#key_jright
+	beq	.aimleft
+	s_achase_alvar	B,x,al_roty,#-deg22,2
+.aimleft
+	lda	2,s
+	bit	#key_jleft
+	beq	.centerx
+	s_achase_alvar	B,x,al_roty,#deg22,2
+.centerx
+	lda	2,s
+	and	#key_jleft+key_jright
+	bne	.aimup
+	s_achase_alvar	B,x,al_roty,#0,3
+.aimup
+	lda	2,s
+	bit	#key_jup
+	beq	.aimdown
+	s_achase_alvar	B,x,al_rotx,#deg22,3
+.aimdown
+	lda	2,s
+	bit	#key_jdown
+	beq	.centery
+	s_achase_alvar	B,x,al_rotx,#-deg22,3
+.centery
+	lda	2,s
+	and	#key_jup+key_jdown
+	bne	.next
+	s_achase_alvar	B,x,al_rotx,#0,3
+.next
+	pla
+	dec	a
+	lbne	.aim
+.done
+	pla
+	rtl
+
+
+; Keep the last shake offsets until the next reference step.
+	shorta
+	longi
+playerhitshake_l
+	lda	visualticks
+	beq	.done
+	s_set_var2rnd	viewshakeX,#15
+	s_sub_var	B,viewshakeX,#7
+	s_set_var2rnd	viewshakeY,#15
+	s_sub_var	B,viewshakeY,#7
+	s_set_var2rnd	viewshakeZ,#15
+	s_sub_var	B,viewshakeZ,#7
+.done
+	rtl
+
+
 ; The laser and beam constructors supply a lifetime in reference steps.
 ; Convert it once to video ticks before the first movement update.
 	shorta

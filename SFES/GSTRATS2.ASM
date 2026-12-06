@@ -1849,6 +1849,11 @@ activatesecondplayer_l
 	
 activatesecondplayer
 	stz	playertwoready
+	; A new group of ships starts without any pending respawns.
+	stz	ptworevivedelay
+	stz	pthreerevivedelay
+	stz	pfourrevivedelay
+	stz	pfiverevivedelay
 	; Start each laser cooldown at one reference step (three video ticks).
 	s_set_var		B,firedelaytwo,#3
 	s_set_var		B,specialdelaytwo,#1	
@@ -2777,6 +2782,15 @@ changeviewmode_l
 
 
 framescalevecs
+	lda	stratframeticks	; The bounded interval includes render-only frames.
+	bne	.elapsed
+	a16
+	stz	al_vx,x
+	stz	al_vy,x
+	a8
+	rtl
+.elapsed
+	sta	tpx
 	phb
 	IFNE	FASTROM
 	lda	#$80
@@ -2796,12 +2810,6 @@ framescalevecs
 	stz	y1	
 
 	
-	lda	stratframeticks	; The bounded interval includes render-only frames.
-	bne	.haveticks
-	lda	#1
-.haveticks
-	sta	tpx
-
 	phx
 	i8
 
