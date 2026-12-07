@@ -69,13 +69,169 @@ update_objects_l
 	lda	al_worldz,x
 ;	lda	viewposz
 	sta	lastplayz
+	lda	lastzchange
+	beq	.rawdistance
+	bmi	.reset
+	cmp	mapflightdelta
+	bne	.reset
+	lda	mapflightstep
+	bmi	.reset
+	cmp	#3
+	bcc	.reset
+	jsr	mapflightactive
+	bcc	.reset
+	stz	mapflightdelta
+	lda	lastzchange
+	clc
+	adc	mapdistpending
+	sta	mapdistpending
+	lda	mapflightticks
+	and	#$ff
+	bne	.quantized
+	rtl
+
+.reset
+	stz	mapdistpending
+.rawdistance
+	stz	mapflightdelta
 	ldx	mapptr
 	lda	mapcnt
 	sec
 	sbc	lastzchange
-	bmi	newobjs_l
+	lbmi	newobjs_l
 	sta	mapcnt
 	rtl
+
+; Check distance waits at the original one-step cadence. Work backward from
+; the end of the flight interval to find the first whole gameplay tick.
+.quantized
+	dec	a
+	tay
+	jsr	maptaildistance
+	cpy	#0
+	beq	.firststep
+.findfirst
+	clc
+	adc	mapflightstep
+	dey
+	bne	.findfirst
+.firststep
+	tax
+	eor	#$ffff
+	sec
+	adc	mapdistpending
+	bmi	.reset
+	stx	mapdistpending
+	bra	.countstep
+.nextstep
+	lda	mapflightticks
+	and	#$ff
+	beq	.done
+	lda	mapdistpending
+	sec
+	sbc	mapflightstep
+	bcc	.stopbatch
+	sta	mapdistpending
+	lda	mapflightstep
+.countstep
+	a8
+	dec	mapflightticks
+	a16
+	eor	#$ffff
+	sec
+	adc	mapcnt
+	bmi	.events
+	sta	mapcnt
+	bra	.nextstep
+.events
+	lda	mapdistpending
+	sta	mapspawnback
+	ldx	playpt
+	phx
+	ldx	mapptr
+	jsl	newobjs_l
+	plx
+	stz	mapspawnback
+	lda	mapdistpending
+	beq	.done
+	; A command can change the player or enter a scripted sequence.
+	cpx	playpt
+	bne	.stopbatch
+	lda	al_worldz,x
+	cmp	lastplayz
+	bne	.stopbatch
+	jsr	mapflightactive
+	bcs	.nextstep
+.stopbatch
+	stz	mapdistpending
+.done
+	rtl
+
+mapflightactive
+	a8
+	lda	allatonce
+	ora	inascene
+	ora	doingend
+	ora	frozen
+	bne	.inactive
+	lda	gameflags2
+	and	#gf2_ingame
+	beq	.inactive
+	a16
+	sec
+	rts
+.inactive
+	a16
+	clc
+	rts
+
+; Derive how far the player moved after the last whole tick. The player's
+; fractional Z remainder is in thirds, so round the tail back to that tick.
+maptaildistance
+	lda	mapflightfrac
+	and	#$ff
+	beq	.return
+	cmp	#2
+	lda	mapflightstep
+	bcc	.oneslice
+	asl	a
+.oneslice
+	clc
+	adc	#2
+	sec
+	sbc	playerzremainder
+	php
+	sei
+	sta.l	wrdivl
+	a8
+	lda	#3
+	sta.l	wrdivb
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	a16
+	lda.l	rddivlr
+	plp
+.return
+	rts
+
+; Use the player's position at the gameplay tick that produced the event.
+mapplacez
+	phy
+	ldy	playpt
+	clc
+	adc.w	al_worldz,y
+	ply
+	sec
+	sbc	mapspawnback
+	sta.w	al_worldz,y
+	rts
+
 newobjs_l
 	php
 	a8
@@ -202,6 +358,9 @@ mapwait2do	tyx
 ;	pla
 .don
 	sta	mapcnt
+	bne	.distance
+	stz	mapdistpending
+.distance
 	inx
 	inx
 	stx	mapptr
@@ -817,6 +976,8 @@ mapwaitfadedo
 	sta	mapcnt
 	stz	mapcnt+1
 	stx	mapptr
+	a16
+	stz	mapdistpending
 	rts
 
 	longa
@@ -1164,6 +1325,7 @@ mapifdo
 	stx	mapptr
 	lda	#1
 	sta	mapcnt
+	stz	mapdistpending
 
 	rts
 
@@ -1327,6 +1489,7 @@ waitsetbg	tyx
 	beq	.con
 	plx
 	stx	mapptr
+	stz	mapdistpending
 	rts
 .con	plx
 	inx
@@ -1500,12 +1663,7 @@ mapqobjdo
 	asl	a
 	asl	a
 	asl	a
-	phy
-	ldy	playpt
-	clc
-	adc.w	al_worldz,y
-	ply
-	sta.w	al_worldz,y
+	jsr	mapplacez
 
 	lda	map_ctrl,x
 	and	#255
@@ -1671,12 +1829,7 @@ mapobj8do
 	asl	a
 	asl	a
 	asl	a
-	phy
-	ldy	playpt
-	clc
-	adc.w	al_worldz,y
-	ply
-	sta.w	al_worldz,y
+	jsr	mapplacez
 
 	lda	m8_shape,x
 	sta.w	al_shape,y
@@ -1776,13 +1929,8 @@ mapobjdo
 	lda	mobj_y,x
 	sta.w	al_worldy,y
 .donepos
-	phy
-	ldy	playpt
-	lda.w	al_worldz,y
-	ply
-	clc
-	adc	mobj_z,x
-	sta.w	al_worldz,y
+	lda	mobj_z,x
+	jsr	mapplacez
 
 	lda	mobj_shape,x
 	phx
@@ -1896,13 +2044,8 @@ mapdobjdo
 	lda	md_y,x
 	sta.w	al_worldy,y
 .donepos
-	phy
-	ldy	playpt
-	lda.w	al_worldz,y
-	ply
-	clc
-	adc	md_z,x
-	sta.w	al_worldz,y
+	lda	md_z,x
+	jsr	mapplacez
 
 	lda	md_strat,x
 	phx
@@ -2013,13 +2156,8 @@ mapobjzrotdo
 	lda	mz_y,x
 	sta.w	al_worldy,y
 .donepos
-	phy
-	ldy	playpt
-	lda.w	al_worldz,y
-	ply
-	clc
-	adc	mz_z,x
-	sta.w	al_worldz,y
+	lda	mz_z,x
+	jsr	mapplacez
 
 	lda	mz_shape,x
 	phx
@@ -2075,6 +2213,7 @@ mapobjzrotdo
 	longi
 mapenddo	tyx
 	stx	mapptr
+	stz	mapdistpending
 	rts  			;**** end of level
 
 
@@ -2216,13 +2355,8 @@ mapnormobj
 .noview
 	a16
 	
-	phy
-	ldy	playpt
-	lda.w	al_worldz,y
-	ply
-	clc
-	adc	mm_z,x
-	sta.w	al_worldz,y
+	lda	mm_z,x
+	jsr	mapplacez
 
 	a8
 	lda	craymode
@@ -2348,13 +2482,8 @@ mapmother
 	lda	mm_y,x
 	sta.w	al_worldy,y
 .donepos
-	phy
-	ldy	playpt
-	lda.w	al_worldz,y
-	ply
-	clc
-	adc	mm_z,x
-	sta.w	al_worldz,y
+	lda	mm_z,x
+	jsr	mapplacez
 
 	lda	mm_shape,x
 	sta.w	al_shape,y

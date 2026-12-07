@@ -549,14 +549,14 @@ addcoopvecs_l
 	sei			; Keep IRQ work clear of the multiply and divide registers.
 	a16
 	lda	al_vx,x
-	jsr	coopdriftdelta
+	jsr	framevelocitydelta
 	clc
 	adc	al_worldx,x
 	sta	al_worldx,x
 	iny
 	iny
 	lda	al_vy,x
-	jsr	coopdriftdelta
+	jsr	framevelocitydelta
 	clc
 	adc	al_worldy,x
 	sta	al_worldy,x
@@ -573,9 +573,9 @@ addcoopvecs_l
 	a8
 	rtl
 
-; The ship vector generator sign-extends each 8-bit component. Divide the
-; signed product plus the previous remainder into whole units and thirds.
-coopdriftdelta
+; Flight vectors and the camera chase use signed byte-sized velocities.
+; Divide the product plus the prior remainder into whole units and thirds.
+framevelocitydelta
 	longa
 	cmp	#0
 	bne	.moving
@@ -631,6 +631,104 @@ coopdriftdelta
 	lda.l	rddivlr
 	nega
 	rts
+
+; Advance normal flight using the elapsed video ticks. Keep the native
+; Z velocity for the camera chase and any actors that read the ship's speed.
+	shorta
+	longi
+advanceflight_l
+	jsl	framescalevecs
+	lda	#1
+	sta	flightzscaled
+	lda	stratframeticks
+	beq	.done
+	pha
+	lda	visualticks
+	sta	mapflightticks
+	lda	visualfrac
+	sta	mapflightfrac
+	pla
+	cmp	#3
+	beq	.native
+	php
+	sei
+	phy
+	a16
+	lda	al_vz,x
+	sta	mapflightstep
+	pha
+	ldy	#playerzremainder
+	jsr	framevelocitydelta
+	sta	mapflightdelta
+	sta	al_vz,x
+	jsl	addalvecs_l
+	a16
+	pla
+	sta	al_vz,x
+	ply
+	plp
+	shorta
+.done
+	rtl
+.native
+	a16
+	lda	al_vz,x
+	sta	mapflightstep
+	sta	mapflightdelta
+	a8
+	jml	addalvecs_l
+
+
+; The camera travels on the same clock after normal flight. Scripted
+; camera strategies use their own positional step and restart the remainder.
+advanceviewz_l
+	a16
+	lda	player_posz
+	sta	camerafollowz
+	a8
+	lda	flightzscaled
+	beq	.scripted
+	stz	flightzscaled
+	lda	stratframeticks
+	beq	.done
+	cmp	#3
+	beq	.native
+	bcc	.timed
+	; On catch-up, keep the clamp one normal flight step behind the ship.
+	a16
+	lda	al_worldz,x
+	sec
+	sbc	al_vz,x
+	sta	camerafollowz
+	a8
+.timed
+	php
+	sei
+	phy
+	a16
+	ldy	#viewzremainder
+	lda	pviewvelz
+	jsr	framevelocitydelta
+	clc
+	adc	pviewposz
+	sta	pviewposz
+	ply
+	plp
+	shorta
+.done
+	rtl
+.scripted
+	a16
+	stz	viewzremainder
+.native
+	a16
+	lda	pviewposz
+	clc
+	adc	pviewvelz
+	sta	pviewposz
+	a8
+	rtl
+
 
 ; X follows Y by the original XY chase step during scripted sequences.
 	shorta

@@ -525,6 +525,9 @@ getaboss	php
 	stz	mapcnt
 	stz	lastplayz
 	stz	lastzchange
+	stz	mapflightdelta
+	stz	mapdistpending
+	stz	mapspawnback
 	stz	viewposz		; reset map position
 	jsl	kill_list_l		; format alien list
 

@@ -16,7 +16,7 @@
 	global	addvecs2_l
 	global	addvecs_l
 	global	addvecs0_l
-	global	addalvecs_l
+	global	addalvecs_l,advanceflight_l,advanceviewz_l
 	global	addcoopvecs_l,coopsteer_l,coopcutscenefollow_l
 	global	playerhitshake_l
 	global	viewzoom_l,viewfollow_l,finishviewsteps_l

@@ -543,6 +543,10 @@ bg_1_6a_1	init_bg	mode2
 bg_1_6b_1	jsl	bg16b26c
 ;	startbgm	$12
 	pstrat	playernull,a,ab
+	; The entrance sequence hands the player back to tunnel flight.
+	lda	pshipflags3
+	ora	#psf3_keeppstrat
+	sta	pshipflags3
 	tunnel	red
 
 bg16b26c	init_bg	mode1
@@ -1279,6 +1283,10 @@ bg_5_2b_1	init_bg	mode2		;Black City
 bg_5_2z_1	jsl	bg52b26c
 ;	startbgm	$12
 	pstrat	playernull,a,ab
+	; The entrance sequence hands the player back to tunnel flight.
+	lda	pshipflags3
+	ora	#psf3_keeppstrat
+	sta	pshipflags3
 	tunnel	red
 
 bg52b26c	init_bg	mode1

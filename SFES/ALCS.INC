@@ -1065,6 +1065,21 @@ viewsteplimit	equ	5*2
 	alc	pressedcon4h,1
 	alc	pressedcon5h,1
 
+	; Keep thirds of a world unit between flight and camera updates.
+	alc	playerzremainder,2
+	alc	viewzremainder,2
+	alc	camerafollowz,2
+	alc	flightzscaled,1		; The player's normal flight ran this update.
+
+	; The map consumes the regular flight interval after the player moves.
+	alc	mapflightdelta,2
+	alc	mapflightstep,2
+	alc	mapflightticks,1
+	alc	mapflightfrac,1
+	alc	mapdistpending,2
+	alc	mapspawnback,2
+	alc	intolb1view,2		; Camera object for the large tunnel entrance.
+
 ; Pending actions from distinct mouse packets. Both buttons form a chord.
 mousepressfire	equ	1
 mousepressbomb	equ	2

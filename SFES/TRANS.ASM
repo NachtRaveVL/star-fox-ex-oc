@@ -99,6 +99,7 @@ transfer_l
 	lda	#0
 .stspsc	sta	spacescz
 .noscrollsp
+	stz	lastzchange		; Use each flight interval for background scroll once.
 	jsr	do_hpositions
 	jsr	dmahpos
 	jsl	find_window_pri_l
@@ -494,6 +495,7 @@ accumulatevisualtime
 visualclock
 	stz	visualticks
 	stz	viewstepcount
+	stz	flightzscaled
 	lda	pendingframeticks
 	sta	stratframeticks
 	stz	pendingframeticks
@@ -897,7 +899,7 @@ dostrats3
 	pha
 	plb
 	jsl	init_strats_l		;init coll player move, etc.
-	jsl	update_objects_l
+	; Map and actor strategies consume flight distance together in dostrats.
 	ldx	allst			;do all strategies
 stratlp3	stz	aldead
 ;	jsl	do_strat_l

@@ -141,6 +141,11 @@ initgame_l
 	stz	mapcnt
 	stz	lastplayz
 	stz	lastzchange
+	stz	mapflightdelta
+	stz	mapdistpending
+	stz	mapspawnback
+	stz	playerzremainder
+	stz	viewzremainder
 	stz	viewposz						;reset map position
 	lda	#1
 	sta.l	m_meters
@@ -153,6 +158,7 @@ initgame_l
 	a8
 	lda	gameframe
 	sta	visualframe
+	stz	flightzscaled
 	stz	mousechordtime
 ;	lda	#1
 ;	sta	shieldon

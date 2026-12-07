@@ -2635,7 +2635,7 @@ viewmove_srou
 .novc
 
 
-	s_add_var		W,pviewposz,pviewvelz
+	jsl	advanceviewz_l
 	lda	visualticks
 	beq	.coasted
 .coast
@@ -2650,10 +2650,10 @@ viewmove_srou
 	a16
 	lda	pviewposz
 	sec
-	sbc	player_posz
+	sbc	camerafollowz
 	range	-200,50
 	clc
-	adc	player_posz
+	adc	camerafollowz
 	sta	pviewposz
 
 
@@ -2669,7 +2669,7 @@ viewmove_srou
 	beq	.normspd
 .positionstep
 	pha
-	s_achase_var		W,pviewposz,player_posz,3
+	s_achase_var		W,pviewposz,camerafollowz,3
 	pla
 	dec	a
 	bne	.positionstep
@@ -4698,8 +4698,7 @@ pexplode_Istrat
 do_player_limitX
 	jsr		playermove_srou
 	s_gen_3dvecs	x,al_roty,al_rotx,al_speed
-	jsl	framescalevecs
-    	s_add_vecs2pos	x
+	jsl	advanceflight_l
 	jsr		playerlimitX_srou
 	jsr		playerfire_srou
 	jsr		checkarrows_srou
@@ -4722,8 +4721,7 @@ do_player_Yvel125
 	adc	tpa
 	sta	al_vy,x
 	a8
-	jsl	framescalevecs
-    	s_add_vecs2pos	x
+	jsl	advanceflight_l
 	jsr		playerlimitX_srou
 	jsr		playerfire_srou
 	jsr		checkarrows_srou
@@ -4732,8 +4730,7 @@ do_player_Yvel125
 do_player
 	jsr		playermove_srou
 	s_gen_3dvecs	x,al_roty,al_rotx,al_speed
-	jsl	framescalevecs
-	s_add_vecs2pos	x
+	jsl	advanceflight_l
 	jsr		playerfire_srou
 	jsr		checkarrows_srou
 	rts
@@ -4753,8 +4750,7 @@ do_playerYvelD2
 	adiv2
 	sta	al_vy,x
 	a8
-	jsl	framescalevecs
-	s_add_vecs2pos	x
+	jsl	advanceflight_l
 	jsr		playerlimitX_srou
 	jsr		playerfire_srou
 	jsr		checkarrows_srou
@@ -4774,8 +4770,7 @@ do_playerYvel_colony
 	adiv2
 	sta	al_vy,x
 	a8
-	jsl	framescalevecs
-	s_add_vecs2pos	x
+	jsl	advanceflight_l
 
 	jsr	playerlimitx_srou
 
@@ -4805,8 +4800,7 @@ do_player_bridge
 	a8
 
 
-	jsl	framescalevecs
-    	s_add_vecs2pos	x
+	jsl	advanceflight_l
 	jsr		playerlimitX_srou
 	jsr		playerfire_srou
 	jsr		checkarrows_srou

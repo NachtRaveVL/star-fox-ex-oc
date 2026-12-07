@@ -345,8 +345,35 @@ pshipIntoLB1_Istrat
 	s_set_alvar	B,x,al_sbyte1,#deg90/2
 pshipIntoLB1_strat
 	s_start_strat
+	lda	visualticks
+	beq	.done
+.step
+	pha
+	s_set_objtobeplayer	y
+	s_add_alvar	W,y,al_worldz,#medpspeed
+	ldy	intolb1view
+	beq	.noview
+	phx
+	tyx
+	jsr	viewIntoLB1_step
+	plx
+.noview
+	jsr	pshipIntoLB1_step
+	lda	aldead
+	bne	.finished
+	pla
+	dec	a
+	bne	.step
+.done
+	s_end_strat
+.finished
+	pla
+	s_end_strat
 
-
+; Step the camera before the duplicate ship, as in the actor list.
+pshipIntoLB1_step
+	shorta
+	longi
 	s_jmp_ifnotstate	x,0,.nsup
 	s_speedto	x,#minpspeed,1
 	s_sub_alvar	B,x,al_rotx,#2
@@ -404,6 +431,9 @@ pshipIntoLB1_strat
 	s_copy_alvar2var	W,y,player_posz,al_worldz
 	s_copy_alvar2var	W,y,pviewposz,al_worldz
 	s_sub_var		W,pviewposz,#maxpspeed
+	a16
+	stz	viewzremainder
+	a8
 	s_set_var		W,pviewposy,#Ltunnel_viewCY
 	s_set_var		W,pviewposx,#0
 
@@ -417,16 +447,20 @@ pshipIntoLB1_strat
 	s_set_var		B,floatvar2,#0
 
 
-	s_remove_obj		x
-	s_end_strat
-
+	ldy	intolb1view
+	beq	.noview
+	stz	intolb1view
+	stz	intolb1view+1
+	s_remove_obj	y
+.noview
+	s_remove_obj	x
+	rts
 .nend
 
 
 	s_gen_3dvecs	x,al_roty,al_rotx,al_speed
 	s_add_vecs2pos	x
-
-	s_end_strat
+	rts
 
 
 
@@ -434,6 +468,7 @@ pshipIntoLB1_strat
 viewIntoLB1_Istrat
 	s_start_strat
 	s_set_strat	x,viewIntoLB1_strat
+	stx	intolb1view
 	s_set_alsflag	x,colldisable
 	s_set_speed	x,#medpspeed
 	s_set_alvar	B,x,al_sbyte1,#deg90/3
@@ -448,7 +483,11 @@ viewIntoLB1_Istrat
 
 viewIntoLB1_strat
 	s_start_strat
+	s_end_strat
 
+viewIntoLB1_step
+	shorta
+	longi
 	s_set_objtobevar	y,viewtoobj
 	
 
@@ -478,9 +517,6 @@ viewIntoLB1_strat
 .nnorm
 
 
-	s_jmp_ifnotstate	y,4,.nend
-	s_remove_obj		x
-.nend
 
 	s_copy_pos		x,y
 	s_sub_alvars		W,x,al_worldz,x,al_sword1
@@ -492,11 +528,7 @@ viewIntoLB1_strat
 	s_copy_alvar2var	W,x,viewposz,al_worldz
 
 	s_copy_alvar2var	W,x,bgsscrollZ,al_worldy
-
-
-;	s_set_objtobeplayer	y
-;	s_copy_pos		y,x
-	s_end_strat
+	rts
 
 
 ;*******************************************************************************
@@ -523,13 +555,15 @@ lastb3_Istrat		; top entrance door.
 	s_jmp_Hdistmore		x,y,#500,.close
 	s_OR_var		B,gameflags2,#gf2_stratflag2
 .open	
+	lda	visualticks
+	beq	.end
 	s_cmp_anim		x,#0
 	s_bne		.nsnd
 	trigse		$55
 .nsnd
 	s_cmp_anim		x,#10
 	s_beq			.end
-	s_add_anim		x,#1,#11
+	s_add_anim		x,visualticks,#11,.end
 	s_brl			.end
 .close
 	s_init_anim		x,#0
@@ -555,13 +589,15 @@ lastb4_Istrat	; second door
 	s_jmp_Hdistmore		x,y,#300,.close
 
 .open	
+	lda	visualticks
+	beq	.end
 	s_cmp_anim		x,#0
 	s_bne		.nsnd
 	trigse		$55
 .nsnd
 	s_cmp_anim		x,#9
 	s_beq			.end
-	s_add_anim		x,#1,#10
+	s_add_anim		x,visualticks,#10,.end
 	s_brl			.end
 .close
 	s_init_anim		x,#0

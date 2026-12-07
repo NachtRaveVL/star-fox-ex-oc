@@ -876,13 +876,16 @@ playerIntoLB1_Istrat
 
 	s_playerctrl	off
 
+	jsl	dupplayer_l
+	cpy	#0
+	lbeq	playerIntoLB1_strat
+	stz	intolb1view
 	s_set_alptrs	x,playerIntoLB1_strat,0,0
 	
 	s_AND_var	B,gameflags,#~gf_stratdone1
 	s_AND_var	B,playerflymode,#~pfm_wobble
 	s_OR_var	B,pstratflags,#pstf_inseq
 
-	jsl			dupplayer_l
 	s_set_strat		y,pshipIntoLB1_Istrat
 	s_set_vartobeobj	viewtoobj,y
 	s_set_var		B,viewtype,#viewtype_fpos!viewtype_toobj
@@ -899,13 +902,7 @@ playerIntoLB1_Istrat
 
 playerIntoLB1_strat
 	s_start_strat
-	s_add_alvar		W,x,al_worldz,#medpspeed
-
-;	jsl		calcbgscroll_l
-
-	s_end_strat
-
-
+	; The duplicate ship advances stage distance and the camera together.
 	s_end_strat
 
 ;*****************************************************************************
