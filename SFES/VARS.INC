@@ -10,7 +10,9 @@ fastmultiply		equ	1
 ;HARDWARE		equ	0		; set by command line
 ;newmugshots	equ	1		; set by command line
 RUMBLE			equ	1
-MSU1			equ	0 		; to be set by command line once the programming for msu1 is finished
+	IFND	MSU1
+MSU1			equ	0		; set by the assembler command line
+	ENDC
 PSYCHOTIC		equ	0
 wireframe		equ	0		; wireframe mode
 fullwireframe	equ	0		; wireframe mode	(not yet working)

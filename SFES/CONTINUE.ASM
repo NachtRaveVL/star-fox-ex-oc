@@ -3414,6 +3414,9 @@ c17xa
 	a8
 	lda	superfx2
 	lbeq	foxy_continue_l
+	IFNE	HARDWARE
+	jsr	togglecartridgefps
+	ELSEIF
 	lda	fpsspeed
 	cmp	#2
 	beq	.got0
@@ -3422,7 +3425,23 @@ c17xa
 .got0
 	lda	#0
 	sta	fpsspeed
+	ENDC
 	jmp	donerightxa
+
+	IFNE	HARDWARE
+togglecartridgefps
+	lda	ntscpalswap
+	bne	.base
+	lda	fpsspeed
+	and	#1
+	eor	#1
+	sta	fpsspeed
+	rts
+.base
+	stz	fpsspeed
+	rts
+	ENDC
+
 xa17
 	a8
 	lda	#2
@@ -4708,20 +4727,10 @@ noupp2aapo
 	a8
 	lda	superfx2
 	lbeq	foxy_continue_l
-
-	IFNE	0	;disable blocking of 60fps based on machine type
-	; disables 60fps for platforms that can't handle it
-	lda	machinetype ; Can't let you have 60FPS on real hardware and certain emulators, Star Fox!
-	cmp #mister
-	lbeq	noright4u4
-	cmp #canoe
-	lbeq	noright4u4
-	cmp #hardwaree
-	lbeq	noright4u4
-	cmp	#sd2snes ; sd2snes/fxpak is basically hardware too
-	lbeq	noright4u4
-	ENDC
-
+	IFNE	HARDWARE
+	jsr	togglecartridgefps
+	bra	noright4u4
+	ELSEIF
 	lda	ntscpalswap
 	beq	.norm1x
 	lda fpsspeed
@@ -4743,7 +4752,7 @@ noupp2aapo
 	lda	#0
 	sta	fpsspeed
 	bra noright4u4
-
+	ENDC
 .2
 	turnonoff	fpscounteron
 	bra	noright4u4
@@ -4787,21 +4796,10 @@ noright4u4
 	a8
 	lda	superfx2
 	lbeq	foxy_continue_l
-
-	IFNE	0	;disable blocking of 60fps based on machine type
-	; disables 60fps for platforms that can't handle it (i think)
-	lda	machinetype ; Can't let you have 60FPS on real hardware and certain emulators, Star Fox!
-	cmp #mister
-	lbeq	noleft4u4
-	cmp #canoe
-	lbeq	noleft4u4
-	cmp #hardwaree
-	lbeq	noleft4u4
-	cmp	#sd2snes ; sd2snes/fxpak is basically hardware too
-	lbeq	noleft4u4
-	ENDC
-
-
+	IFNE	HARDWARE
+	jsr	togglecartridgefps
+	bra	noleft4u4
+	ELSEIF
 	lda	ntscpalswap
 	beq	.norm1x
 	lda fpsspeed
@@ -4821,6 +4819,7 @@ noright4u4
 	sta	fpsspeed
 	bra	noleft4u4
 	
+	ENDC
 .2x
 	turnonoff	fpscounteron
 	bra	noleft4u4

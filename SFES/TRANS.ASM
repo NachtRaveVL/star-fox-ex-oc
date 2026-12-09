@@ -41,6 +41,7 @@ transfer_l
 .notfinished
 	lda	trans_flag
 	bne	.notfinished
+	limitfpsmode
 	stz	noirqbit3
 	lda	#2		;start screen transferring
 	sta	trans_flag

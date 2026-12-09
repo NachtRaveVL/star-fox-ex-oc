@@ -737,6 +737,16 @@ bgmrestart	MACRO
 	ENDM
 
 
+	IFNE	MSU1
+; Keep the stage track running between background changes.
+msubgmrestart	MACRO
+	lda	bgflags
+	bit	#bgf_restart
+	beq	.keep\@
+	msuplay	\1,\2
+.keep\@
+	ENDM
+	ENDC
 
 ;------------------------------------------------------------------------
 decvramwait macro

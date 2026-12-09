@@ -68,20 +68,9 @@ s_msuplay	macro	[track,audiostate]
 ;-------------------------------------------------------------
 	; play an msu track (for levelscripts)
 mapmsuplay	macro	[track,audiostate]
-	start_65816
-	php
-	pha	;save a&x
-	phx
-
-	a8i16
-	lda	#audiostate_{audiostate}
-	ldx	#msubgm{track}
-	jsl	msuplay_l
-
-	plx	;return a&x
-	pla
-	plp
-	end_65816
+	db	ctrlmsuplay
+	dw	msubgm{track}
+	db	audiostate_{audiostate}
 	endm
 ;-------------------------------------------------------------
 	;Shut the MSU-1 off
@@ -140,13 +129,7 @@ mapmsufade_alt	macro
 	; 4/20/2025 - May not be unsafe anymore? Moved into ZP and seemingly no more crashes
 	; 4/21/2025 - This is definitely safe to use now
 mapmsufade	macro
-	start_65816
-	php
-	a8
-	lda	#1
-	sta	msufadeflag
-	plp
-	end_65816
+	setvar.b	msufadeflag,1
 	endm
 ;-------------------------------------------------------------
 	; ALSO UNSAFE, DO NOT USE!!

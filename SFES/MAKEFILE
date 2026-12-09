@@ -6,6 +6,8 @@
 ASM=ARGSFXX
 # Setup heap for SASM and export symbols for ARGSFX
 ASMFLAGS=-m30 -efilelist=0 -xequates.txt -z
+# Optional streamed soundtrack.
+msu1=0
 
 # Linker
 LINK=ARGLINK
@@ -76,7 +78,7 @@ ALLFILES= bank0.sob bank1.sob bank2.sob \
 
 # Recipe to assemble a .ASM file and create a linkable .SOB file
 .asm.sob:
-	@$(ASM) -sHARDWARE=$(hardware) -snewmugshots=$(newface)  $(ASMFLAGS) $< -v$*.SOB
+	@$(ASM) -sHARDWARE=$(hardware) -snewmugshots=$(newface) -sMSU1=$(msu1) $(ASMFLAGS) $< -v$*.SOB
 
 # Recipes to crunch graphics
 .cgx.ccr:

@@ -28,6 +28,10 @@
 ; X - track to play
 msuplay_l
 	a8i16
+	pha
+	jsr	msupresent
+	pla
+	bcc	.donemsuplayback
 	stz	msu_volume	;Shut chip off
 	stz	msu_control
 	stz	msufadeflag
@@ -54,3 +58,54 @@ msuplay_l
 .donemsuplayback
 	rtl
 ;-------------------------------------------------------------
+; Preserve whether the active track was playing and repeating.
+msupause_l
+	php
+	a8
+	stz	msupausestate
+	jsr	msupresent
+	bcc	.done
+	lda	msu_status
+	bit	#status_audioplaying
+	beq	.done
+	and	#status_audioplaying!status_audiorepeat
+	lsr	a
+	lsr	a
+	lsr	a
+	lsr	a
+	sta	msupausestate
+	stz	msu_control
+.done
+	plp
+	rtl
+
+msuresume_l
+	php
+	a8
+	lda	msupausestate
+	beq	.done
+	sta	msu_control
+	stz	msupausestate
+.done
+	plp
+	rtl
+
+; Check the full S-MSU1 signature before polling an optional device.
+msupresent
+	a16
+	lda	msu_id
+	cmp	#$2d53
+	bne	.missing
+	lda	msu_id3
+	cmp	#$534d
+	bne	.missing
+	lda	msu_id5
+	cmp	#$3155
+	bne	.missing
+	a8
+	sec
+	rts
+.missing
+	a8
+	clc
+	rts

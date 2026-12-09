@@ -91,6 +91,35 @@ writedefaults	MACRO
 	sta	ntscpalswap
 	sta	noobjmode
 	ENDM
+
+; Keep bitmap DMA inside blanking on a cartridge. Old saves may request
+; the emulator's single-blanking transfer or the alternate 20 FPS mode.
+limitfpsmode	macro
+	IFNE	HARDWARE
+	savemode
+	IFNE	LONGA
+	a8
+	ENDC
+	lda	fpsspeed
+	beq	.done\@
+	lda	ntscpalswap
+	bne	.base\@
+	lda	fpsspeed
+	cmp	#2
+	bcc	.done\@
+	cmp	#3
+	beq	.base\@
+	lda	#1
+	sta	fpsspeed
+	bra	.done\@
+.base\@
+	stz	fpsspeed
+.done\@
+	IFNE	tmpa
+	a16
+	ENDC
+	ENDC
+	ENDM
 ;------------------------------------------------------------------------
 printerror	macro	[errormsg]
 	printf	"%q%f%q (%l) %01%31Error: {errormsg}%00%n"

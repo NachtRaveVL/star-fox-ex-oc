@@ -2588,10 +2588,61 @@ playernull_Istrat
 ;*****************************************************************************
 playernull2_Istrat
 	s_start_strat
-	s_set_var		W,pviewvelz,#medpspeed
-	s_add_alvar		W,x,al_worldz,pviewvelZ
-	s_add_var		W,pviewposz,pviewvelZ
-	jsr		viewmove_srou
+	lda	visualticks
+	lbeq	.done
+	a16
+	lda	al_worldz,x
+	pha
+	a8
+	s_jmp_varAND	B,pstratflags,#pstf_noviewmove,.nodist
+	jsr	viewmove_distance_srou
+.nodist
+	lda	visualticks
+.step
+	pha
+	a16
+	lda	al_worldz,x
+	sta	camerafollowz
+	clc
+	adc	#medpspeed
+	sta	al_worldz,x
+	lda	#medpspeed
+	sta	pviewvelz
+	clc
+	adc	pviewposz
+	sta	pviewposz
+	a8
+	s_jmp_varAND	B,pstratflags,#pstf_noviewmove,.next
+	; Replay the original camera move from this tick's starting Z.
+	a16
+	stz	viewzremainder
+	lda	pviewposz
+	clc
+	adc	#medpspeed
+	sta	pviewposz
+	a8
+	lda	#1
+	jsr	viewmove_chase_srou
+.next
+	pla
+	dec	a
+	bne	.step
+	jsr	viewmove_finish_srou
+
+	; All of this distance was covered by whole gameplay ticks.
+	a16
+	pla
+	eor	#$ffff
+	sec
+	adc	al_worldz,x
+	sta	mapflightdelta
+	lda	#medpspeed
+	sta	mapflightstep
+	a8
+	lda	visualticks
+	sta	mapflightticks
+	stz	mapflightfrac
+.done
 	s_end_strat
 
 
@@ -2626,17 +2677,22 @@ viewmove_srou
 .nbb
 	endc
 
-	s_jmp_varAND	B,pstratflags,#pstf_noviewmove,.end
-
-
-; view distance
-	s_jmp_varAND	B,pstratflags,#pstf_novdistC,.novc
-	jsl	viewfollow_l
-.novc
-
-
+	s_jmp_varAND	B,pstratflags,#pstf_noviewmove,viewmove_finish_srou
+	jsr	viewmove_distance_srou
 	jsl	advanceviewz_l
 	lda	visualticks
+	jsr	viewmove_chase_srou
+	jmp	viewmove_finish_srou
+
+viewmove_distance_srou
+	s_jmp_varAND	B,pstratflags,#pstf_novdistC,.done
+	jsl	viewfollow_l
+.done
+	rts
+
+; A is the number of gameplay ticks to chase the camera and flight speed.
+viewmove_chase_srou
+	sta	viewmoveticks
 	beq	.coasted
 .coast
 	pha
@@ -2665,7 +2721,7 @@ viewmove_srou
 	bne	.noresume
 	s_set_var		B,player_tospeed,player_medspeed
 .noresume
-	lda	visualticks
+	lda	viewmoveticks
 	beq	.normspd
 .positionstep
 	pha
@@ -2677,7 +2733,7 @@ viewmove_srou
 .normspd
 	lda	frozen
 	bne	.noresume2
-	lda	visualticks
+	lda	viewmoveticks
 	beq	.noresume2
 .speedstep
 	pha
@@ -2696,7 +2752,9 @@ viewmove_srou
 .nvin
 ;---------------------------------------------
 
-.end
+	rts
+
+viewmove_finish_srou
 	s_copy_var2var		W,bgsscrollZ,viewposz
 
 

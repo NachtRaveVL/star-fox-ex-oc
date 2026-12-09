@@ -488,6 +488,11 @@ playerWarpOut_Istrat
 playerWarpOut_strat
 	s_start_strat
 
+; Advance the fade, camera pull-in and extra Z travel on the same clock.
+	lda	visualticks
+	beq	.fly
+.step
+	pha
 	jsl		fadewhite2norm_l
 
 	s_sub_var		W,outdist,#5
@@ -500,10 +505,14 @@ playerWarpOut_strat
 	s_add_var		W,pviewposz,psvar_word2
 
 	s_sub_var		W,psvar_word2,#2
-
+	pla
+	dec	a
+	bne	.step
+.fly
 	s_jmp			playerinspace_strat
 
 .warpoutend
+	pla
 	s_and_var		B,pstratflags,#~pstf_novdistC
 	s_set_var		W,viewdist,#outviewdist
 	s_set_var		B,player_tospeed,#medpspeed
@@ -537,8 +546,13 @@ hyperspaceout_Istrat
 hyperspaceout_strat
 	s_start_strat
 
-	s_beqdec_alvar		B,x,al_sbyte1,remove_Istrat
-	
+	lda	visualticks
+	beq	.idle
+	lda	al_sbyte1,x
+	sec
+	sbc	visualticks
+	bcc	.expired
+	sta	al_sbyte1,x
 	s_copy_alvar2var	B,x,svar_byte1,al_sbyte1
 	s_scale_var		B,svar_byte1,-4
 	s_scale_var		B,svar_byte1,1
@@ -547,6 +561,11 @@ hyperspaceout_strat
 
 .end
 	s_brl			hyperspace_strat
+.idle
+	s_end_strat
+.expired
+	stz	al_sbyte1,x
+	s_jmp	remove_Istrat
 	
 hypers_tab
 	dw			hyper4

@@ -394,6 +394,9 @@ xlen	=	25*1024+350
 	zalc	marioBank,1
 	zalc	msufadeflag,1	; \ MUST BE IN ZEROPAGE!!
 	zalc	curmsuvolume,1	; /
+	IFNE	MSU1
+	zalc	msupausestate,1
+	ENDC
 
 ;RAM variables
 
@@ -1079,6 +1082,7 @@ viewsteplimit	equ	5*2
 	alc	mapdistpending,2
 	alc	mapspawnback,2
 	alc	intolb1view,2		; Camera object for the large tunnel entrance.
+	alc	viewmoveticks,1		; Steps requested by the current camera move.
 
 ; Pending actions from distinct mouse packets. Both buttons form a chord.
 mousepressfire	equ	1

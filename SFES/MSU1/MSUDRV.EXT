@@ -1,1 +1,3 @@
 	global	msuplay_l
+	global	msupause_l
+	global	msuresume_l

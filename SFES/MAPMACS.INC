@@ -73,6 +73,7 @@ ctrlmapsetpath		equ	140
 ctrlsendmessage2	equ	142
 ctrlsendmessagex	equ	144
 ctrlsendmessagex2	equ	146
+ctrlmsuplay	equ	148
 ;-----------------------------------------------------------------------------
 mapdef	macro
 	dw	((\1)&$7fff)

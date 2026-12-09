@@ -1971,147 +1971,59 @@ pshipcolonyrot_tab
 
 	db	0
 ;**********************************************************************************
+washentspace	equ	0
+washenttunnel	equ	1
+washentcity	equ	2
+
 pshipwashent_Istrat
 	s_start_strat
 	s_playerctrl2	off
-	s_set_alvar	B,x,al_sbyte1,#1
-	s_set_strat	x,pshipwashent_strat
-	s_set_speed	x,#medpspeed
-	s_set_alsflag	x,shadow
-pshipwashent_strat
-	s_start_strat
-	s_playerctrl2	off	
-	s_copy_alvar2var	B,x,svar_byte1,al_rotx
-	s_scale_var		B,svar_byte1,1
-	s_achase_alvar		B,x,al_rotz,svar_byte1,4
-	s_achase_var		B,outvz+1,svar_byte1,4
+	lda	#washentspace
+	bra	pshipwashent_init
 
-	s_copy_alvar2var	B,x,svar_byte1,al_rotx
-	s_neg_var		B,svar_byte1
-	s_achase_var		B,outvx+1,svar_byte1,2
-
-	s_decbne_alvarK		B,x,al_sbyte1,.nnext
-	s_set_alvar2alvartab	B,B,B,x,al_sbyte1,x,al_sbyte2,pshipwashentrot_tab
-	s_set_alvar2alvartab	B,B,B,x,al_sbyte3,x,al_sbyte2,pshipwashentrot_tab+1
-	s_add_alvar		B,x,al_sbyte2,#2
-	s_jmp_alvarZERO		B,x,al_sbyte1,.straight
-.nnext
-	s_achase_alvar2alvar	B,x,al_rotx,x,al_sbyte3,3
-
-.cont	
-	s_copy_alvar2var	W,x,pviewposx,al_worldx
-	s_copy_alvar2var	W,x,pviewposy,al_worldy
-	s_copy_alvar2var	W,x,pviewposz,al_worldz
-
-	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
-	s_add_vecs2pos		x
-	s_end_strat
-
-
-.straight
-	s_set_strat	x,.straightstrat
-	s_set_alvar		B,x,al_sbyte1,#30
-	trigse			$33
-;	s_set_speed		x,#20
-.straightstrat
-	s_start_strat
-
-	s_achase_var		W,outdist,#0,3
-
-	s_achase_alvar		W,x,al_worldy,#nucleus_viewCy,3
-	s_achase_var		B,outvz+1,#0,4
-	s_achase_var		B,outvx+1,#0,4
-	s_achase_alvar		B,x,al_rotz,#0,4
-	s_achase_alvar		B,x,al_rotx,#0,4
-	s_set_objtobeplayer	y
-	s_copy_alvar2alvar	W,y,al_worldz,x,al_worldz
-	s_decbne_alvarK		B,x,al_sbyte1,.cont
-	s_set_strat		y,playerinnucleus_Istrat
-	stz			dozrot
-;	jsl			vofsoffplease_l
-	s_clr_alsflag		y,invisible
-	s_set_alvar		W,y,al_worldx,#0
-;	s_set_alvar		W,y,al_worldy,#nucleus_viewCy
-	s_add_alvar		W,y,al_worldz,#medpspeed
-	s_remove_obj		x
-	s_brl			.cont	
-;**********************************************************************************
 pshipwashent3_Istrat
 	s_start_strat
 	s_playerctrl2	off
-	s_set_alvar	B,x,al_sbyte1,#1
-	s_set_strat	x,pshipwashent3_strat
-	s_set_speed	x,#medpspeed
-	s_set_alsflag	x,shadow
-pshipwashent3_strat
-	s_start_strat
-	s_playerctrl2	off	
-	s_copy_alvar2var	B,x,svar_byte1,al_rotx
-	s_scale_var		B,svar_byte1,1
-	s_achase_alvar		B,x,al_rotz,svar_byte1,4
-	s_achase_var		B,outvz+1,svar_byte1,4
+	lda	#washentcity
+	bra	pshipwashent_init
 
-	s_copy_alvar2var	B,x,svar_byte1,al_rotx
-	s_neg_var		B,svar_byte1
-	s_achase_var		B,outvx+1,svar_byte1,2
-
-	s_decbne_alvarK		B,x,al_sbyte1,.nnext
-	s_set_alvar2alvartab	B,B,B,x,al_sbyte1,x,al_sbyte2,pshipwashentrot_tab
-	s_set_alvar2alvartab	B,B,B,x,al_sbyte3,x,al_sbyte2,pshipwashentrot_tab+1
-	s_add_alvar		B,x,al_sbyte2,#2
-	s_jmp_alvarZERO		B,x,al_sbyte1,.straight
-.nnext
-	s_achase_alvar2alvar	B,x,al_rotx,x,al_sbyte3,3
-
-.cont	
-	s_copy_alvar2var	W,x,pviewposx,al_worldx
-	s_copy_alvar2var	W,x,pviewposy,al_worldy
-	s_copy_alvar2var	W,x,pviewposz,al_worldz
-
-	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
-	s_add_vecs2pos		x
-	s_end_strat
-
-
-.straight
-	s_set_strat	x,.straightstrat
-	s_set_alvar		B,x,al_sbyte1,#27
-	trigse			$33
-;	s_set_speed		x,#20
-.straightstrat
-	s_start_strat
-
-	s_achase_var		W,outdist,#0,3
-
-	s_achase_alvar		W,x,al_worldy,#nucleus_viewCy,3
-
-	s_achase_var		B,outvz+1,#0,4
-	s_achase_var		B,outvx+1,#0,4
-	s_achase_alvar		B,x,al_rotz,#0,4
-	s_achase_alvar		B,x,al_rotx,#0,4
-	s_set_objtobeplayer	y
-	s_copy_alvar2alvar	W,y,al_worldz,x,al_worldz
-;	s_add_alvar			W,x,al_worldz,#40
-	s_add_alvar		W,x,al_worldz,#medpspeed
-	s_decbne_alvarK		B,x,al_sbyte1,.cont
-;	s_set_strat		y,playerinnucleus_Istrat
-;	stz			dozrot
-;	jsl			vofsoffplease_l
-	s_clr_alsflag		y,invisible
-	s_set_alvar		W,y,al_worldx,#0
-;	s_set_alvar		W,y,al_worldy,#nucleus_viewCy
-	s_add_alvar		W,y,al_worldz,#medpspeed
-	s_remove_obj		x
-	s_brl			.cont	
-;**********************************************************************************
 pshipwashent2_Istrat
 	s_start_strat
+	lda	#washenttunnel
+pshipwashent_init
+	sta	al_sbyte4,x
 	s_set_alvar	B,x,al_sbyte1,#1
-	s_set_strat	x,pshipwashent2_strat
+	s_set_strat	x,pshipwashent_strat
+	stz	al_stratstate,x
 	s_set_speed	x,#medpspeed
 	s_set_alsflag	x,shadow
+
 pshipwashent2_strat
+pshipwashent3_strat
+pshipwashent_strat
 	s_start_strat
+	lda	visualticks
+	beq	.done
+.step
+	pha
+	jsr	pshipwashent_step
+	lda	aldead
+	bne	.finished
+	pla
+	dec	a
+	bne	.step
+.done
+	s_end_strat
+.finished
+	pla
+	s_end_strat
+
+; Keep the bank, roll and return to player control on the gameplay clock.
+pshipwashent_step
+	shorta
+	longi
+	lda	al_stratstate,x
+	lbne	.straightstrat
 	s_playerctrl2	off
 	s_copy_alvar2var	B,x,svar_byte1,al_rotx
 	s_scale_var		B,svar_byte1,1
@@ -2123,52 +2035,85 @@ pshipwashent2_strat
 	s_achase_var		B,outvx+1,svar_byte1,2
 
 	s_decbne_alvarK		B,x,al_sbyte1,.nnext
+	lda	al_sbyte4,x
+	cmp	#washenttunnel
+	beq	.tunneltable
+	s_set_alvar2alvartab	B,B,B,x,al_sbyte1,x,al_sbyte2,pshipwashentrot_tab
+	s_set_alvar2alvartab	B,B,B,x,al_sbyte3,x,al_sbyte2,pshipwashentrot_tab+1
+	bra	.nextangle
+.tunneltable
 	s_set_alvar2alvartab	B,B,B,x,al_sbyte1,x,al_sbyte2,pshipwashentrot_tab2
 	s_set_alvar2alvartab	B,B,B,x,al_sbyte3,x,al_sbyte2,pshipwashentrot_tab2+1
+.nextangle
 	s_add_alvar		B,x,al_sbyte2,#2
 	s_jmp_alvarZERO		B,x,al_sbyte1,.straight
 .nnext
 	s_achase_alvar2alvar	B,x,al_rotx,x,al_sbyte3,3
 
-.cont	
+.cont
 	s_copy_alvar2var	W,x,pviewposx,al_worldx
 	s_copy_alvar2var	W,x,pviewposy,al_worldy
 	s_copy_alvar2var	W,x,pviewposz,al_worldz
 
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
 	s_add_vecs2pos		x
-	s_end_strat
-
+	rts
 
 .straight
-	s_set_strat	x,.straightstrat
-	s_set_alvar		B,x,al_sbyte1,#10
-;	trigse			$33
-;	s_set_speed		x,#60
+	inc	al_stratstate,x
+	lda	al_sbyte4,x
+	cmp	#washenttunnel
+	beq	.shortapproach
+	cmp	#washentspace
+	beq	.spaceapproach
+	lda	#27
+	bra	.sounded
+.spaceapproach
+	lda	#30
+.sounded
+	sta	al_sbyte1,x
+	trigse	$33
+	bra	.straightstrat
+.shortapproach
+	s_set_alvar	B,x,al_sbyte1,#10
 .straightstrat
-	s_start_strat
-
+	shorta
+	longi
 	s_achase_var		W,outdist,#0,3
-
-;	s_achase_alvar		W,x,al_worldy,#0,3
+	lda	al_sbyte4,x
+	cmp	#washenttunnel
+	beq	.tilt
+	s_achase_alvar		W,x,al_worldy,#nucleus_viewCy,3
+.tilt
 	s_achase_var		B,outvz+1,#0,4
 	s_achase_var		B,outvx+1,#0,4
 	s_achase_alvar		B,x,al_rotz,#0,4
 	s_achase_alvar		B,x,al_rotx,#0,4
 	s_set_objtobeplayer	y
 	s_copy_alvar2alvar	W,y,al_worldz,x,al_worldz
+	lda	al_sbyte4,x
+	cmp	#washentcity
+	bne	.handoff
+	s_add_alvar		W,x,al_worldz,#medpspeed
+.handoff
 	s_decbne_alvarK		B,x,al_sbyte1,.cont
-	s_set_strat		y,playerinLtunnel_istrat
-	stz			dozrot
-;	jsl			vofsoffplease_l
+	lda	al_sbyte4,x
+	cmp	#washentcity
+	beq	.reveal
+	stz	dozrot
+	cmp	#washenttunnel
+	beq	.resumeTunnel
+	s_set_strat		y,playerinnucleus_Istrat
+	bra	.reveal
+.resumeTunnel
+	s_set_strat		y,playerinLtunnel_Istrat
+	s_playerctrl2	on
+.reveal
 	s_clr_alsflag		y,invisible
 	s_set_alvar		W,y,al_worldx,#0
-;	s_set_alvar		W,y,al_worldy,#nucleus_viewCy
 	s_add_alvar		W,y,al_worldz,#medpspeed
-	s_playerctrl2	on
 	s_remove_obj		x
-	s_brl			.cont	
-
+	s_brl			.cont
 
 
 pipescale	=	16

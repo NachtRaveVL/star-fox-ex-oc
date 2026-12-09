@@ -111,13 +111,31 @@ playerEscapeNucleus_Istrat
 	s_or_var		B,pstratflags,#pstf_inseq
 
 	s_set_strat		x,playerEscapeNucleus_strat
+	stz	al_stratstate,x
 	s_set_speed		x,#0		  
 	s_set_alvar		B,x,al_roty,#0
 	s_set_alsflag		x,colldisable  
 ;	s_set_speed		x,#30	
 
 playerEscapeNucleus_strat
-	s_start_strat	
+	s_start_strat
+	lda	visualticks
+	beq	.done
+.step
+	pha
+	jsr	playerEscapeNucleus_step
+	pla
+	dec	a
+	bne	.step
+.done
+	s_end_strat
+
+; Fly the original turn and boost, one step per gameplay tick.
+playerEscapeNucleus_step
+	shorta
+	longi
+	lda	al_stratstate,x
+	lbne	playerEscapeNucleus2_step
 	s_jmp_alvarEQ		B,x,al_roty,#-(deg45-deg22),playerEscapeNucleus2_init
 	s_add_alvar		B,x,al_roty,#-1
 	s_add_alvar		B,x,al_rotz,#-1
@@ -126,13 +144,14 @@ playerEscapeNucleus_strat
 .nxinc	s_brl			playerEscapeNucleus_cont
 
 playerEscapeNucleus2_init
-	s_set_strat		x,playerEscapeNucleus2_start
+	inc	al_stratstate,x
 	s_set_alvar		B,x,al_sbyte3,#15
 	s_set_vartobeobj	boostobj,x
 	boost_sprite
 ;	s_clr_alsflag		x,sflag4
-playerEscapeNucleus2_start
-	s_start_strat	
+playerEscapeNucleus2_step
+	shorta
+	longi
 
 ;	s_speedto		x,#40,1
 
@@ -166,7 +185,7 @@ playerEscapeNucleus_cont
 
 	s_add_vecs2pos		x
 	
-	s_end_strat
+	rts
 
 
 
@@ -206,7 +225,11 @@ playercleardemo_Istrat
 
 playercleardemo_strat
 	s_start_strat
-	s_beqdec_var		B,psvar_byte2,playercleardemo2_init
+	lda	visualticks
+	beq	.fly
+.step
+	pha
+	s_beqdec_var		B,psvar_byte2,.follow
 	jsr			centoutrots
 	s_achase_alvar.w	W,x,al_worldy,#planet_ViewCY,4
 	s_achase_alvar.w	W,x,al_worldx,#0,4
@@ -216,17 +239,53 @@ playercleardemo_strat
 	s_add_var		W,outdist,#4
 .nda
 	s_dec_var		B,psvar_byte3
+	pla
+	dec	a
+	bne	.step
+.fly
 	s_jmp			playeronplanet_strat
 
-playercleardemo2_init
+; The second strategy starts on the tick that completes the first one.
+.follow
+	jsr	playercleardemo2_setup
+	pla
+	bra	playercleardemo2_ticks
+
+playercleardemo2_setup
 	s_set_strat		x,playercleardemo2_strat
 	s_set_var		B,psvar_byte1,#0
 	s_set_var		B,psvar_byte2,#250
 	s_playerctrl		off	
+	rts
+
+playercleardemo2_init
+	s_start_strat
+	jsr	playercleardemo2_setup
 
 playercleardemo2_strat
 	s_start_strat
+	lda	visualticks
+playercleardemo2_ticks
+	beq	.done
+.step
+	pha
+	lda	visualticks
+	pha
+; The movement and camera routines already consume this clock.
+	lda	#1
+	sta	visualticks
+	jsr	playercleardemo2_step
+	pla
+	sta	visualticks
+	pla
+	dec	a
+	bne	.step
+.done
+	s_end_strat
 
+playercleardemo2_step
+	shorta
+	longi
 	s_achase_alvar.w		W,x,al_worldx,#0,4,.centerplayerdone	;center the player
 .centerplayerdone
 
@@ -256,6 +315,8 @@ playercleardemo2_strat
 	s_beqdec_var		B,psvar_byte3,.nb
 	s_jmp_varNE		B,psvar_byte3,#1,.nb
 	jsl			dupplayer_l
+	cpy	#0
+	beq	.nb
 	s_set_strat		y,clshipboost_Istrat
 	s_and_var		B,pshipflags3,#~psf3_enginesnd
 .nb
@@ -286,7 +347,7 @@ playercleardemo2_strat
 .cont
 
 	s_add_vecs2pos		x
-	s_end_strat
+	rts
 
 
 
@@ -1197,9 +1258,44 @@ set_playerwashent_l
 
 playerwashent_Istrat
 	s_playerctrl2	off
-	s_set_strat		x,playerwashent_strat
-	jsl			dupplayer_l
-	s_set_strat		y,pshipwashent_Istrat
+	jsl	dupplayer_l
+	cpy	#0
+	lbeq	playerwashent_strat
+	s_set_strat	x,playerwashent_strat
+	s_set_strat	y,pshipwashent_Istrat
+	jmp	playerwashent_strat
+;*****************************************************************************
+set_playerwashent3_l
+	a8i16
+	s_set_objtobeplayer	x
+	s_set_strat		x,playerwashent3_Istrat
+	rtl
+
+playerwashent3_Istrat
+	s_playerctrl2	off
+	jsl	dupplayer_l
+	cpy	#0
+	lbeq	playerwashent_strat
+	s_set_strat	x,playerwashent_strat
+	s_set_strat	y,pshipwashent3_Istrat
+	jmp	playerwashent_strat
+;*****************************************************************************
+set_playerwashent2_l
+	a8i16
+	s_set_objtobeplayer	x
+	s_set_strat		x,playerwashent2_Istrat
+	rtl
+
+playerwashent2_Istrat
+	s_playerctrl2	off
+	jsl	dupplayer_l
+	cpy	#0
+	lbeq	playerwashent_strat
+	s_set_strat	x,playerwashent_strat
+	s_set_strat	y,pshipwashent2_Istrat
+
+playerwashent2_strat
+playerwashent3_strat
 playerwashent_strat
 	s_start_strat
 	s_playerctrl2	off
@@ -1215,65 +1311,15 @@ playerwashent_strat
 	sta	hudrot+1	; OFF
 	jsl	changeviewmode_l
 .no
+	lda	visualticks
+	beq	.done
+.step
+	pha
 	s_add_alvar		W,x,al_worldz,#medpspeed
-	s_end_strat	
-;*****************************************************************************
-set_playerwashent3_l
-	a8i16
-	s_set_objtobeplayer	x
-	s_set_strat		x,playerwashent3_Istrat
-	rtl
-
-playerwashent3_Istrat
-	s_playerctrl2	off
-	s_set_strat		x,playerwashent3_strat
-	jsl			dupplayer_l
-	s_set_strat		y,pshipwashent3_Istrat
-playerwashent3_strat
-	s_start_strat
-	s_playerctrl2	off
-	lda	superspeeddelay
-	cmp	#ktest
-	bne	.no
-	lda		splayerflymode
-	cmp		#spfm_inside
-	bne		.no
-	lda		#spfm_tonorm
-	sta		splayerflymode
-	lda	#0
-	sta	hudrot+1	; OFF
-	jsl	changeviewmode_l
-.no
-	s_add_alvar		W,x,al_worldz,#medpspeed
-	s_end_strat	
-;*****************************************************************************
-set_playerwashent2_l
-	a8i16
-	s_set_objtobeplayer	x
-	s_set_strat		x,playerwashent2_Istrat
-	rtl
-
-playerwashent2_Istrat
-	s_playerctrl2	off
-	s_set_strat		x,playerwashent2_strat
-	jsl			dupplayer_l
-	s_set_strat		y,pshipwashent2_Istrat
-playerwashent2_strat
-	s_start_strat
-	s_playerctrl2	off
-	lda	superspeeddelay
-	cmp	#ktest
-	bne	.no
-	lda		splayerflymode
-	cmp		#spfm_inside
-	bne		.no
-	lda		#spfm_tonorm
-	sta		splayerflymode
-	lda	#0
-	sta	hudrot+1	; OFF
-	jsl	changeviewmode_l
-.no
-	s_add_alvar		W,x,al_worldz,#medpspeed
+	pla
+	dec	a
+	bne	.step
+.done
 	s_end_strat	
 
 
@@ -1308,7 +1354,15 @@ playertoCslow_Istrat
 	s_playerctrl		off
 	lda	#2
 	sta	inascene
+	lda	visualticks
+	beq	.fly
+.center
+	pha
 	s_jsl		playertomiddle4_srou_l
+	pla
+	dec	a
+	bne	.center
+.fly
 	s_jmpto_tempstrat		
 
 ;-----------------------------------------------------------------------------

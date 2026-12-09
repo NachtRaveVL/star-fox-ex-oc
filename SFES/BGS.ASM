@@ -332,7 +332,7 @@ bg_1_3i2p_1	init_bg	mode2			;space armada part 1
 	bg2Xscroll  125
 	bgm2	13b
 	IFNE	MSU1
-	msubgmrestart	level1_3,repeat
+	msuplay	level1_3,repeat
 	ENDC
 	space	night
 	

@@ -1700,11 +1700,7 @@ dopause	php
 	jsl	transfer_l				;transfer bitmap, do strats etc.
 	jsr	printpause
 	IFNE	MSU1
-	savemode
-	a8
-	LDA	#audiostate_none
-	STA	msu_control
-	returnmode
+	jsl	msupause_l
 	ENDC
 
 ;	lda	debugalien
@@ -1780,8 +1776,7 @@ dopause	php
 	stz	framec		; Discard the time spent waiting for Start to be released.
 	stz	contmem
 	IFNE	MSU1
-	LDA #audiostate_repeat
-	STA msu_control
+	jsl	msuresume_l
 	ENDC
 	lda	#se_pauseoff
 	sta	pausesnd

@@ -880,6 +880,7 @@ restart	ai16
 	sta	currxhair
 	pla
 	sta	fpsspeed
+	limitfpsmode
 	pla
 	sta	numplayers
 	pla

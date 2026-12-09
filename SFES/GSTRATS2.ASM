@@ -9523,6 +9523,7 @@ loaddata
 	
 	loadmem
 	sta	ntscpalswap
+	limitfpsmode
 	
 	loadmem
 	sta	noobjmode

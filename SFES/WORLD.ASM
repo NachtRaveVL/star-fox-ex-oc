@@ -325,6 +325,36 @@ mapjmp	dw	mapobjdo&WM	;0
 	dw	mapsendmessage2&WM	;142
 	dw	mapsendmessagex&WM	;144
 	dw	mapsendmessagex2&WM	;146
+	IFNE	MSU1
+	dw	mapmsuplaydo&WM		;148
+	ENDC
+
+	IFNE	MSU1
+	longa
+	longi
+mapmsuplaydo
+	tyx
+	phx
+	lda	mapbase&WM+1,x
+	pha
+	a8
+	lda	mapbase&WM+3,x
+	plx
+	phb
+	pha
+	lda	#FASTROM*$80
+	pha
+	plb
+	pla
+	jsl	msuplay_l
+	plb
+	plx
+	inx
+	inx
+	inx
+	inx
+	jmp	newobjex
+	ENDC
 
 	longa
 	longi
