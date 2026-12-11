@@ -737,6 +737,11 @@ playerinspace_Istrat
 
 playerinspace_strat
 	s_start_strat
+	jsr		spaceview_srou
+	jsl		checkview_l
+	s_end_strat
+
+spaceview_srou
 	lda	#7
 	sta	curstrat
 	jsr		do_player_limitX
@@ -783,13 +788,19 @@ playerinspace_strat
 .doney
 ;----------------------------------------------------------------------
 	jsr		viewmove_srou
-
 	jsl		setship
+	rts
 
-	jsl	checkview_l
 
+playerwarpspace_strat
+	s_start_strat
+	jsr		spaceview_srou
+	s_jmp_ifnotstate	x,1,.done
+	; Set the orbit pivot after the normal camera chase.
+	s_copy_alvar2var	W,x,pviewposz,al_worldz
+	s_copy_alvar2var	W,x,pviewposy,al_worldy
+.done
 	s_end_strat
-
 
 ;----------------------------------------------------------------------
 set_playerInSpaceNoVC_l

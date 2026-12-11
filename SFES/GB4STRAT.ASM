@@ -2309,6 +2309,14 @@ newboss1_strat
 	lda.l	al_hp,x
 	lbmi	newboss1exp_Istrat
 	lbeq	newboss1exp_Istrat
+	s_boss_steps	newboss1_step,.finish
+.finish
+	s_keeprelto_player	x
+	s_add_playerZ	x
+
+	s_end_strat
+
+newboss1_step
 	s_jmp_alsflag	x,invisible,.nowt
 
 	s_set_objtobeplayer	y
@@ -2328,7 +2336,7 @@ newboss1_strat
 
 ;-----------------------------------------------
 	s_jmp_ifnotstate	x,1,.nswait2
-	s_beqdec_alvar	B,x,al_sbyte1,nextstate
+	s_beqdec_alvar	B,x,al_sbyte1,.nextstate
 .nswait2
 
 
@@ -2339,7 +2347,7 @@ newboss1_strat
 	s_set_alvar2alvartab	B,B,W,x,al_vx,x,al_sbyte2,sintab,-1
 	s_set_alvar2alvartab	B,B,W,x,al_vy,x,al_sbyte2,costab,-1
 ;	jsr		fire_bonfire
-	s_jmp_Zdistless		x,y,#1900,nextstate
+	s_jmp_Zdistless		x,y,#1900,.nextstate
 ;	jsr		mcoreZrot_srou
 	s_jmp_alvarEQ	W,x,al_vz,#-80,.nszoomup1
 	s_add_alvar	W,x,al_vz,#-10
@@ -2356,7 +2364,7 @@ newboss1_strat
 	s_set_alvar2alvartab	B,B,W,x,al_vx,x,al_sbyte2,sintab,-1
 	s_set_alvar2alvartab	B,B,W,x,al_vy,x,al_sbyte2,costab,-1
 ;	jsr		fire_bonfire
-	s_jmp_Zdistmore		x,y,#6000,setstate2
+	s_jmp_Zdistmore		x,y,#6000,.setstate2
 ;	jsr		mcoreZrot_srou
 	s_jmp_alvarEQ	W,x,al_vz,#120,.nszoomaway1
 	s_add_alvar	W,x,al_vz,#10
@@ -2367,7 +2375,7 @@ newboss1_strat
 	s_obj2obj_3dangle	x,y,al_roty,al_rotx,2,.fire
 ;	s_brl			.nfire
 .fire
-	s_jmp_notdelay		3,.nfire
+	s_jmp_notbossdelay		3,.nfire
 	s_set_objtobeplayer	y
 	s_weapon_pos		#20,#0,#0
 	s_weapon_rot		#0,#0
@@ -2376,8 +2384,8 @@ newboss1_strat
 	s_set_colltype		y,ENEMY2
 	s_set_alvar		W,y,al_ptr,playpt
 .nfire
-	s_jmp_alvarZERO		W,x,al_vz,setstate4
-	s_jmp_notdelay		5,.nochik
+	s_jmp_alvarZERO		W,x,al_vz,.setstate4
+	s_jmp_notbossdelay		5,.nochik
 	s_weapon_pos		#0,#0,#0
 	s_weapon_rot		#0,#0
 	s_set_objtobeplayer	y
@@ -2416,7 +2424,7 @@ newboss1_strat
 	s_obj2obj_3dangle	x,y,al_rotx,al_rotx,3,.fire3
 ;	s_brl			.nfire3
 .fire3
-	s_jmp_notdelay		3,.nfire3
+	s_jmp_notbossdelay		3,.nfire3
 	s_set_objtobeplayer	y
 	s_weapon_pos		#20,#0,#0
 	s_weapon_rot		#0,#0
@@ -2424,7 +2432,7 @@ newboss1_strat
 	s_fire_weapon		x,vortex1
 	s_set_colltype		y,ENEMY2
 	s_set_alvar		W,y,al_ptr,playpt
-	s_jmp_notdelay		5,.nfire3
+	s_jmp_notbossdelay		5,.nfire3
 	s_weapon_pos		#-20,#0,#0
 	s_weapon_rot		#0,#0
 	s_set_objtobeplayer	y
@@ -2434,10 +2442,10 @@ newboss1_strat
 
 .nfire3
 
-	s_beqdec_alvar		B,x,al_sbyte1,setstate2
+	s_beqdec_alvar		B,x,al_sbyte1,.setstate2
 .nl3f
 ;	s_add_alvar		B,x,al_rotx,#8			;4 - 180deg - 8 - 360deg
-	s_jmp_notdelay		6,.nsflip
+	s_jmp_notbossdelay		6,.nsflip
 	jsr	spawncubes
 .nsflip
 
@@ -2464,9 +2472,17 @@ newboss1_strat
 
 	s_add_vecs2pos	x
 .nowt
-	s_add_playerZ	x
-
 	s_end_strat
+
+.nextstate
+	s_next_state	x
+	jmp	newboss1_step
+.setstate2
+	s_set_state	x,#2
+	jmp	newboss1_step
+.setstate4
+	s_set_state	x,#4
+	jmp	newboss1_step
 
 ;-------------------------
 
@@ -2581,6 +2597,18 @@ newboss2_strat
 	lbmi	newboss2exp_Istrat
 	lbeq	newboss2exp_Istrat
 	
+	s_boss_steps	newboss2_step,.finish
+.finish
+	s_set_objtobeplayer	y
+	a16
+	lda.w	al_worldz,y
+	clc
+	adc	#2000
+	sta.w	al_worldz,x
+	a8
+	s_end_strat
+
+newboss2_step
 	s_set_objtobeplayer	y
 
 ;-----------------------------------------------
@@ -2599,7 +2627,7 @@ newboss2_strat
 	s_jmp_alvareq	B,x,al_sbyte2,#1,.atk1phs2
 ;phase 1 attack
 	s_achase_alvar	W,x,al_roty,#0,3
-	s_jmp_notdelay		4,.nfire3
+	s_jmp_notbossdelay		4,.nfire3
 	s_face_player		x,2,0
 	s_set_objtobeplayer	y
 	s_weapon_pos		#0,#0,#0
@@ -2614,7 +2642,7 @@ newboss2_strat
 .atk1phs2
 ;phase 2 attack
 	s_achase_alvar	W,x,al_roty,#-deg180,3				;flip on y axis 180degrees
-	s_jmp_notdelay		6,.nohands1
+	s_jmp_notbossdelay		6,.nohands1
 	jsr	spawnlefthand
 	jsr	spawnrighthand
 
@@ -2637,7 +2665,7 @@ newboss2_strat
 	s_jmp_alvareq	B,x,al_sbyte2,#1,.atk2phs2
 ;phase 1 attack
 	s_achase_alvar	W,x,al_roty,#0,3
-	s_jmp_notdelay		4,.nfire4
+	s_jmp_notbossdelay		4,.nfire4
 	s_set_objtobeplayer	y
 	s_weapon_pos		#0,#0,#0
 	s_weapon_rot		#0,#0
@@ -2651,7 +2679,7 @@ newboss2_strat
 .atk2phs2
 ;phase 2 attack
 	s_achase_alvar	W,x,al_roty,#-deg180,3				;flip on y axis 180degrees
-	s_jmp_notdelay		6,.nohands2
+	s_jmp_notbossdelay		6,.nohands2
 	jsr	spawnlefthand
 	jsr	spawnrighthand
 
@@ -2674,7 +2702,7 @@ newboss2_strat
 	s_jmp_alvareq	B,x,al_sbyte2,#1,.atk3phs2
 ;phase 1 attack
 	s_achase_alvar	W,x,al_roty,#0,3
-	s_jmp_notdelay		3,.nfire44
+	s_jmp_notbossdelay		3,.nfire44
 	s_set_objtobeplayer	y
 	s_weapon_pos		#0,#0,#0
 	s_weapon_rot		#0,#0
@@ -2689,7 +2717,7 @@ newboss2_strat
 .atk3phs2
 ;phase 2 attack
 	s_achase_alvar	W,x,al_roty,#-deg180,3				;flip on y axis 180degrees
-	s_jmp_notdelay		6,.nohands3
+	s_jmp_notbossdelay		6,.nohands3
 	jsr	spawnlefthand
 	jsr	spawnrighthand
 
@@ -2712,7 +2740,7 @@ newboss2_strat
 	s_jmp_alvareq	B,x,al_sbyte2,#1,.atk4phs2
 ;phase 1 attack
 	s_achase_alvar	W,x,al_roty,#0,3
-	s_jmp_notdelay		3,.nfire5
+	s_jmp_notbossdelay		3,.nfire5
 	s_set_objtobeplayer	y
 	s_weapon_pos		#0,#0,#0
 	s_weapon_rot		#0,#0
@@ -2726,7 +2754,7 @@ newboss2_strat
 .atk4phs2	
 ;phase 2 attack
 	s_achase_alvar	W,x,al_roty,#-deg180,3				;flip on y axis 180degrees
-	s_jmp_notdelay		6,.nohands4
+	s_jmp_notbossdelay		6,.nohands4
 	jsr	spawnlefthand
 	jsr	spawnrighthand
 
@@ -2752,7 +2780,7 @@ newboss2_strat
 ;------------------------------------------------ position chasing must be done on the repeated state
 	s_jmp_ifnotstate	x,9,.end2				
 
-	s_jmp_notdelay		6,.nohands5
+	s_jmp_notbossdelay		6,.nohands5
 	jsr	spawnlefthand
 	jsr	spawnrighthand
 
@@ -2773,16 +2801,9 @@ newboss2_strat
 .end2
 	s_add_vecs2pos	x
 ;	s_add_playerZ	x
-	s_set_objtobeplayer	y
-	a16
-	lda.w	al_worldz,y
-	clc
-	adc	#2000
-	sta.w	al_worldz,x
-	a8
 
 ;	s_jmp_alvareq		B,x,al_sbyte2,#0,.noregen
-	s_jmp_notdelay	4,.noregen
+	s_jmp_notbossdelay	4,.noregen
 	lda.w	al_hp,x
 	cmp	#85
 	bpl	.noregen
@@ -3001,6 +3022,10 @@ spawnrighthand
 ;---------------------------------------------------------------------------------
 dodonew_Istrat
 	s_start_strat
+	lda	visualframe
+	sec
+	sbc	visualticks
+	sta	al_sbyte5,x
 	s_set_alvar		B,x,al_sbyte1,#2		;not jumping
 	s_set_alptrs	x,dodocore_strat,0,0	;looping strat, collision strat, explosion strat
 	s_set_colltype	x,ENEMY1				;collision type
@@ -3028,6 +3053,7 @@ dodonew_Istrat
 dodo_strat
 	s_start_strat
 	s_setnoremove_behind	x	;don't remove if behind camera
+	s_keeprelto_player	x
 	s_add_playerz	x	;add player z position to object's z position
 	s_end_strat
 
@@ -3035,6 +3061,7 @@ dodo_strat
 dodolegs_strat
 	s_start_strat
 	s_setnoremove_behind	x	;don't remove behind camera
+	s_keeprelto_player	x
 	s_add_playerz	x			;add player's z position to objects
 	s_set_objtobemother	y,x		;set mother to be Y
 	lda.w	al_sflags,y			;load sflags for Y
@@ -3113,6 +3140,7 @@ dodohead_strat					;looping strat
 	a8
 
 	s_add_bossHP		x,al_hp								;add boss hp to the meter
+	s_keeprelto_player	x
 	s_add_playerz	x										;add player's Z position to the objects position to keep the distance
 	s_end_strat
 	
@@ -3153,9 +3181,27 @@ dodocore_strat				;core body strat
 			;sflags:	Flag for jumping for legs to center
 			
 	s_start_strat
+	lda	visualticks
+	beq	.follow
+.step
+	pha
+	jsr	dodocore_step
+	pla
+	dec	a
+	bne	.step
+.follow
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_rotpos_allchildren	x
+	s_end_strat
+
+dodocore_step
+	inc	al_sbyte5,x
 ;	s_add_alvar		B,x,al_roty,#5					;rotate 5 units along the y axis (spinning)
 	s_jmp_alvarne	B,x,al_sbyte1,#2,.nosetjump		;skip this part if already in a jump
-	s_jmp_notdelay	6,.nosetjump					;otherwise, every 64 frames, start a jump
+	lda	al_sbyte5,x
+	and	#63
+	bne	.nosetjump					; Start a jump every 64 gameplay ticks.
 	s_set_alvar	B,x,al_sbyte1,#0					;set jump flag to begin it
 	
 .nosetjump
@@ -3166,13 +3212,13 @@ dodocore_strat				;core body strat
 	jsr	dolateralroutine			;check for lateral movement
 	
 	s_jmp_alvarne	B,x,al_sbyte3,#0,.nocenterortimer
-	s_jmp_notdelay	7,.nocenterortimer
+	lda	al_sbyte5,x
+	and	#127
+	bne	.nocenterortimer
 	s_set_alvar	B,x,al_sbyte3,#1
 
 .nocenterortimer
-	s_add_playerz	x										;add player's z position to object's z position to maintain distance
-	s_rotpos_allchildren	x								;rotate all body parts with body
-	s_end_strat
+	rts
 	
 	
 ;-----jump routine
@@ -3352,6 +3398,15 @@ rexcore_strat
 	lda.l	al_hp,x
 	lbmi	rexexp_strat
 	lbeq	rexexp_strat
+	s_boss_steps	rexcore_step,.finish
+.finish
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_rotpos_allchildren	x		;rotate all children with main body
+	s_add_bossHP		x,al_hp		;update HP on hp bar
+	s_end_strat
+
+rexcore_step
 	s_jmp_alvareq	B,x,al_sbyte3,#0,.noresurrect
 	s_jmp_alvareq	B,x,al_sbyte3,#2,.resurrect2
 	s_set_alvar	W,x,al_shape,#rex_b2
@@ -3365,7 +3420,7 @@ rexcore_strat
 	cmp	#-20							;if its -20 units or higher
 	bmi	.nofire							;don't do anything
 	a8
-	s_jmp_notdelay	6,.nofire		
+	s_jmp_notbossdelay	6,.nofire
 	s_make_childobjrotpos	#firebreathing,#rex_b,#3,#-10,#0,#deg22,#0,#0,rexfire_istrat,ENEMY1	;FIREEEEEEE
 .nofire
 	a8
@@ -3377,9 +3432,6 @@ rexcore_strat
 	jsr	rexZmovement						;do z movements
 	s_achase_alvar	W,x,al_worldy,#0,3
 .fireison
-	s_add_playerz	x
-	s_rotpos_allchildren	x		;rotate all children with main body
-	s_add_bossHP		x,al_hp		;update HP on hp bar
 	s_end_strat
 
 ;----------LATERAL MOVEMENT Subroutine----
@@ -3980,6 +4032,14 @@ skyboss_strat
 	lda.l	al_hp,x
 	lbeq	skybossexp_strat	;if hp = 0, explode
 	lbmi	skybossexp_strat	;if hp < 0, explode
+	s_boss_steps	skyboss_step,.finish
+.finish
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_add_bossHP		x,al_hp		;update HP on hp bar
+	s_end_strat
+
+skyboss_step
 	s_set_objtobeplayer	y
 	s_copy_alvar2var	W,y,targety2,al_worldz
 	a16
@@ -3993,11 +4053,11 @@ skyboss_strat
 .noreset
 
 	s_jmp_alvarEQ	B,x,al_sbyte1,#1,.maybestop		;if its spinning, jump to section to consider stopping spinning
-	s_jmp_notdelay	6,.donothing					;how fast to resume spinning (5 = 32 frames) (6 = 64 frames)
+	s_jmp_notbossdelay	6,.donothing					;how fast to resume spinning (5 = 32 frames) (6 = 64 frames)
 	s_set_alvar		B,x,al_sbyte1,#1				;start the spinning
 	bra	.donothing
 .maybestop
-	s_jmp_notdelay	7,.donothing					;stop spinning every 128 frames
+	s_jmp_notbossdelay	7,.donothing					;stop spinning every 128 frames
 	s_set_alvar		B,x,al_sbyte1,#0				;set spinning to stop
 	s_set_alvar		B,x,al_sbyte4,#30				;set a 25 frame countdown until firing special attack
 ;	s_make_childobj	#bolt,#1,boltcharge_istrat,enemy1
@@ -4015,7 +4075,7 @@ skyboss_strat
 	jsr	skybossZmovement
 ;do attack routines
 	s_jmp_alvarEQ	B,x,al_sbyte1,#0,.nonormalshot
-	s_jmp_notdelay	4,.nonormalshot
+	s_jmp_notbossdelay	4,.nonormalshot
 ;fire 4 orbs in a cross pattern
 	s_set_objtobeplayer	y			;set player to be object of target
 	s_weapon_pos		#0,#20,#0	;no change to position
@@ -4060,7 +4120,7 @@ skyboss_strat
 	s_jmp_alvarNE	B,x,al_sbyte1,#0,.noskullshot			;only fire skullshot if centered and no shield
 	s_jmp_alvareq	B,x,al_sbyte4,#1,.fire
 	s_sub_alvar		B,x,al_sbyte4,#1
-	s_jmp_notdelay	7,.noskullshot
+	s_jmp_notbossdelay	7,.noskullshot
 	s_jmp_alvarless	B,x,al_sbyte4,#1,.set
 	jmp	.noskullshot
 .set
@@ -4111,8 +4171,6 @@ skyboss_strat
 .noskullshot
 	s_achase_alvar		W,x,al_worldz,targety2,4
 
-	s_add_playerz	x
-	s_add_bossHP		x,al_hp		;update HP on hp bar
 	s_end_strat
 	
 
@@ -4362,6 +4420,14 @@ hoverboss_strat			;main strat loop
 	lda.l	al_hp,x
 	lbeq	hoverbossexp_strat
 	lbmi	hoverbossexp_strat
+	s_boss_steps	hoverboss_step,.finish
+.finish
+	s_keeprelto_player	x
+	s_add_playerz	x			;add distance of z traveled by player to this boss
+	s_add_bossHP		x,al_hp		;update HP on hp bar
+	s_end_strat
+
+hoverboss_step
 	s_jmp_ifnotstate	x,0,.not0			;coming down from the sky, come down and hover for a few seconds
 	s_jmp_alvarMORE	W,x,al_worldy,#-200,.noadd
 	s_add_alvar		W,x,al_worldy,#10
@@ -4378,7 +4444,7 @@ hoverboss_strat			;main strat loop
 	s_jmp_alvarless	B,x,al_sbyte1,#10,.nofire		;don't fire if less than 10 frames left on timer
 	s_achase_alvar	W,x,al_worldx,#350,3			;chase x(400)
 	s_achase_alvar	W,x,al_worldy,#-400,3			;chase y(-400)
-	s_jmp_notdelay	4,.nofire			;fire every 8 frames
+	s_jmp_notbossdelay	4,.nofire			;fire every 8 frames
 	s_set_objtobeplayer	y				;set player to be object of target
 	s_weapon_pos		#0,#20,#0		;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -4398,7 +4464,7 @@ hoverboss_strat			;main strat loop
 	s_jmp_alvarless	B,x,al_sbyte1,#10,.nofire2
 	s_achase_alvar	W,x,al_worldx,#-400,3
 	s_achase_alvar	W,x,al_worldy,#0,3
-	s_jmp_notdelay	4,.nofire2			;fire every 8 frames
+	s_jmp_notbossdelay	4,.nofire2			;fire every 8 frames
 	s_set_objtobeplayer	y				;set player to be object of target
 	s_weapon_pos		#0,#20,#0		;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -4420,7 +4486,7 @@ hoverboss_strat			;main strat loop
 	s_achase_alvar	W,x,al_worldy,#0,3
 	s_sub_alvar		W,x,al_worldz,#40			
 	s_jmp_alvarless	B,x,al_sbyte1,#10,.nofire3
-	s_jmp_notdelay	2,.nofire3			;fire every 8 frames
+	s_jmp_notbossdelay	2,.nofire3			;fire every 8 frames
 	s_set_objtobeplayer	y				;set player to be object of target
 	s_weapon_pos		#0,#20,#0		;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -4442,7 +4508,7 @@ hoverboss_strat			;main strat loop
 	s_achase_alvar	W,x,al_worldy,#0,3
 	s_add_alvar		W,x,al_worldz,#40			
 	s_jmp_alvarless	B,x,al_sbyte1,#30,.nofire4
-	s_jmp_notdelay	4,.nofire4			;fire every 8 frames
+	s_jmp_notbossdelay	4,.nofire4			;fire every 8 frames
 	s_set_objtobeplayer	y				;set player to be object of target
 	s_weapon_pos		#0,#20,#0		;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -4512,8 +4578,6 @@ hoverboss_strat			;main strat loop
 .not10
 
 ;end stuff
-	s_add_playerz	x			;add distance of z traveled by player to this boss
-	s_add_bossHP		x,al_hp		;update HP on hp bar
 	s_end_strat
 	
 	
@@ -4904,11 +4968,32 @@ ballboss_istrat			;set initial data for the boss (only runs once)
 	s_set_alsflag	x,relexplode
 	s_set_alsflag	x,collide
 
+	lda	gameframe
+	dec	a
+	sta	al_sbyte5,x
+
 ballboss_strat
 	s_start_strat
 	lda.l	al_hp,x
 	lbeq	ballboss_exp
 	lbmi	ballboss_exp
+
+	lda	visualticks
+	beq	.hold
+.step
+	pha
+	inc	al_sbyte5,x
+	jsr	ballboss_step
+	pla
+	dec	a
+	bne	.step
+.hold
+	s_add_bossHP	x,al_hp
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_end_strat
+
+ballboss_step
 	s_set_objtobeplayer	y			;player is y
 
 ;-----------------------------------------		state 0 - after spawning, move closer to player until 1200 units waay
@@ -4956,7 +5041,9 @@ ballboss_strat
 	s_jmp_ifnotstate	x,3,.not3
 	s_achase_alvar		B,x,al_rotz,#0,3
 	s_face_player		x,2,0						;face the player like a creep
-	s_jmp_notdelay		5,.nofire1					;every 32 frames, fire a shot
+	lda	al_sbyte5,x
+	and	#31
+	bne	.nofire1
 	s_weapon_pos		#-100,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
 	s_weapon_rots2obj	y				;rotate towards player
@@ -5080,7 +5167,9 @@ ballboss_strat
 	s_set_alvar			W,x,al_shape,#ninja_1			;changes to ninja_1, a static boss model
 .nochange2
 	s_achase_alvar		B,x,al_rotx,#-deg135,3
-	s_jmp_notdelay		3,.nofire3					;every 16 frames, fire a shot
+	lda	al_sbyte5,x
+	and	#7
+	bne	.nofire3
 	s_weapon_pos		#-60,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
 	s_weapon_rots2obj	y				;rotate towards player
@@ -5116,10 +5205,7 @@ ballboss_strat
 .not6
 ;------------------------------------
 
-;done with states here	
-	s_add_bossHP		x,al_hp		;update HP on hp bar
-	s_add_playerz	x	
-	s_end_strat
+	rts
 
 
 ballboss_col
@@ -5881,6 +5967,14 @@ gekmidboss_istrat
 	
 gekmidboss_strat
 	s_start_strat
+	s_boss_steps	gekmidboss_step,.finish
+.finish
+	s_add_bossHP	x,al_hp		;update HP on hp bar
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_end_strat
+
+gekmidboss_step
 	s_set_objtobeplayer	y
 	s_copy_alvar2var	W,y,targetx,al_worldz
 
@@ -5929,7 +6023,7 @@ gekmidboss_strat
 	s_set_state			x,#1
 .not4
 
-	s_jmp_notdelay		5,.nofire
+	s_jmp_notbossdelay		5,.nofire
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
 	s_weapon_rots2obj	y				;rotate towards player
@@ -5943,8 +6037,6 @@ gekmidboss_strat
 	a8
 	s_achase_alvar	W,x,al_worldz,targetx,4
 .instate0
-	s_add_bossHP	x,al_hp		;update HP on hp bar
-	s_add_playerz	x
 	s_end_strat
 	
 	
@@ -5961,40 +6053,16 @@ testor		equ		5/4
 	
 test_istrat
 	s_start_strat
-	s_clr_alsflag	y,invisible
-	s_set_objtobeplayer	y
-	s_copy_rots			x,y
-	s_copy_vecs		x,y
-	s_copy_alvar2var	W,y,targetx,al_worldz
-	s_copy_alvar2var	W,x,targety,al_worldz
-	a16
-	lda	targety
-	sec
-	sbc	targetx
-	cmp	#550
-	bpl	.die
-	cmp	#-550
-	bmi	.die
-	a8
-	s_copy_alvar2var	W,y,targetx,al_worldx
-	s_copy_alvar2var	W,x,targety,al_worldx
-	a16
-	lda	targety
-	sec
-	sbc	targetx
-	cmp	#550
-	bpl	.die
-	cmp	#-550
-	bmi	.die
-	a8
-	s_set_speed		x,#127
-	s_gen_3dvecs		x,al_roty,al_rotx,al_speed,1
-	s_addgen_3dvecs		x,al_roty,al_rotx,al_speed,1
-	s_add_vecs2pos	x
-	s_add_playerz	x
+	lda	reticlepending
+	beq	.remove
+	lda	al_sbyte4,x
+	bne	.far
+	stx	reticlenear
 	s_end_strat
-.die
-	a8
+.far
+	stx	reticlefar
+	s_end_strat
+.remove
 	s_remove_obj	x
 	s_end_strat
 

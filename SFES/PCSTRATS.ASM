@@ -307,7 +307,14 @@ playercleardemo2_step
 	s_sub_var		W,plrotx,#2*256
 
 
-	s_sub_var		W,bg2Yscroll,#1
+	; Stop the departure pan before BG2 wraps into the bottom of the map.
+	a16
+	lda	bg2Yscroll
+	beq	.bgfloor
+	bmi	.bgfloor
+	dec	bg2Yscroll
+.bgfloor
+	a8
 
 
 	jsl			playermove_srou_l
@@ -983,7 +990,7 @@ playerwarp_strat
 	
 .nssboost
 
-	s_jmp			playerinspace_strat
+	s_jmp			playerwarpspace_strat
 
 ;--------------------------------------------------------
 playerwarp1_init

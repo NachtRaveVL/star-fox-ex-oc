@@ -3190,6 +3190,10 @@ setinidisp1_l
 setnoclash_l
 	php
 	a8
+	IFNE	HARDWARE
+	lda	#15+safeinidisptop
+	sta.l	xhdma_inidisp
+	ENDC
 	lda	#95
 	sta.l	xinidisp1-1
 	lda	#45

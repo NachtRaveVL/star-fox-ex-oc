@@ -446,6 +446,7 @@ dostratlist	php
  	jsl	removedeadal_l
 	bra	.killed
 .cont	jsl	finishviewsteps_l
+	jsl	reticleframe_l
 	plb
 
 	ldx	mapvar1
@@ -2657,6 +2658,18 @@ intro_l
 	bne	.finishlp
 	rtl
 
+; A new preview ship starts at the stock offset before following camera travel.
+titlespawnfollow
+	a16
+	lda	al_worldz,x
+	sec
+	sbc	lastzchange
+	clc
+	adc	pviewvelz
+	sta	al_worldz,x
+	a8
+	rts
+
 tit_istrat
 	s_start_strat
 	jsl	setrandshape
@@ -2665,10 +2678,11 @@ tit_istrat
 	s_set_alvar	B,x,al_roty,#deg45+deg90	;+deg11
 	s_set_alvar	B,x,al_rotz,#0
 	s_set_strat	x,tit4_strat
+	jsr	titlespawnfollow
 tit_strat
 	s_start_strat
 	s_add_alvar	B,x,al_rotz,#2
-	s_add_playerz x
+	s_add_alvar	W,x,al_worldz,lastzchange
 	s_end_strat
 
 tit2_istrat
@@ -2679,10 +2693,11 @@ tit2_istrat
 	s_set_alvar	B,x,al_roty,#deg45-deg90	;+deg11
 	s_set_alvar	B,x,al_rotz,#0
 	s_set_strat	x,tit4_strat
+	jsr	titlespawnfollow
 tit2_strat
 	s_start_strat
 	s_sub_alvar	B,x,al_rotz,#2
-	s_add_playerz x
+	s_add_alvar	W,x,al_worldz,lastzchange
 	s_end_strat
 
 tit3_istrat
@@ -2693,10 +2708,11 @@ tit3_istrat
 	s_set_alvar	B,x,al_roty,#deg135	;+deg11
 	s_set_alvar	B,x,al_rotz,#0
 	s_set_strat	x,tit4_strat
+	jsr	titlespawnfollow
 tit3_strat
 	s_start_strat
 	s_sub_alvar	B,x,al_rotz,#2
-	s_add_playerz x
+	s_add_alvar	W,x,al_worldz,lastzchange
 	s_end_strat
 	
 tit4_istrat
@@ -2707,6 +2723,7 @@ tit4_istrat
 	s_set_alvar	B,x,al_roty,#0	;+deg11
 	s_set_alvar	B,x,al_rotz,#0
 	s_set_strat	x,tit4_strat
+	jsr	titlespawnfollow
 tit4_strat
 	s_start_strat
 
@@ -2719,5 +2736,5 @@ tit4_strat
 ;	s_jmp_random	.noz
 ;	s_add_rnd2alvar		x,al_rotz,#7
 ;.noz
-	s_add_playerz x
+	s_add_alvar	W,x,al_worldz,lastzchange
 	s_end_strat	

@@ -26,7 +26,7 @@ do_bgm_title						bootapu	#snd_title
 do_bgm_ops							bootapu	#snd_ops
 do_bgm_training 					bootapu #snd_training
 do_bgm_map							bootapu	#snd_map
-do_bgm_reset							bootapu	#snd_reset
+do_bgm_reset							bootapu	#snd_reset,1
 do_bgm_newmap							bootapu	#snd_newmap
 do_bgm_mapbh						bootapu	#snd_mapbh
 do_bgm_10							bootapu	#snd_10
@@ -715,6 +715,31 @@ bgmplaylistcursed				;bgm test playlist (cursed)
 
 sbootapu	a8
 	disable
+	IFEQ	MSU1
+	; The short return address identifies the SPC track wrapper.
+	a16
+	lda	1,s
+	sec
+	sbc	#bootapu_return_offset
+	phx
+	ldx	#2*(totaltracks-1)
+.findtrack
+	cmp.l	bgmplaylist,x
+	beq	.foundtrack
+	cmp.l	bgmplaylistcursed,x
+	beq	.foundtrack
+	dex
+	dex
+	bpl	.findtrack
+	bra	.trackdone
+.foundtrack
+	txa
+	lsr	a
+	sta	bgmtest
+.trackdone
+	plx
+	a8
+	ENDC
 	lda.l	sndtbl,x
 	sta	bgm_music
 	inx

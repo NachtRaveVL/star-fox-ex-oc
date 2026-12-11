@@ -19,7 +19,7 @@
 	mapcode_jsl	initblack_l
 	setvar		stayblack,10
 
-	mapobj	0000,0000,-650,500,kandologocube,kandologo_istrat
+	mapobj	0000,0000,-650,950,kandologocube,kandologo_istrat
 
 	setfadeup	quick
 

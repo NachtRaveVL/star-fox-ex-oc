@@ -6548,12 +6548,16 @@ startbgmi	MACRO			;SET PORT 0 IF IRQ'S DISABLED
 
 ;-------------------------------------------------------------------
 bootapu	MACRO
+.entry\@
 	php
 	i16
 	ldx	\1
 	lda	nobgm
 	bne	.nobgm\@
 	jsr	sbootapu
+	IFNE	NARG-1
+bootapu_return_offset	equ	*-.entry\@-1
+	ENDC
 .nobgm\@
 	plp
 	rtl

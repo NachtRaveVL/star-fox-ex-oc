@@ -7759,7 +7759,7 @@ estrat_istrat
 	
 estrat_strat
 	s_start_strat
-	s_add_playerz	x					;add z distance traveled by player to this object
+	s_add_alvar	W,x,al_worldz,lastzchange
 	s_jmp_alvarMOREeq	W,x,al_worldx,#40,.done
 	s_add_alvar		W,x,al_worldx,#2
 	s_add_alvar		B,x,al_rotx,#2
@@ -7790,7 +7790,7 @@ xstrat_istrat
 	s_sub_alvar		W,x,al_worldz,#50
 xstrat_strat
 	s_start_strat
-	s_add_playerz	x					;add z distance traveled by player to this object
+	s_add_alvar	W,x,al_worldz,lastzchange
 	s_jmp_alvareq	W,x,al_worldy,#-30,.done
 	s_jmp_alvareq	W,x,al_worldy,#-31,.done
 	s_set_alvar		B,x,al_sbyte1,#30

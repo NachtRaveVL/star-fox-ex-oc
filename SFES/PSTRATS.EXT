@@ -44,7 +44,7 @@
 	global	PLAYERTURN180_ISTRAT
 	global	SLSPARK_ISTRAT
 
-	global	PLAYERINSPACE_strat
+	global	PLAYERINSPACE_strat,playerwarpspace_strat
 	global	PLAYERInSpaceNoVC_strat
 ;;	global	PLAYERINMTUNNEL_strat
 	global	PLAYERINNUCLEUS_strat

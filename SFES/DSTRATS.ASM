@@ -3074,15 +3074,35 @@ fling
 
 	s_add_alvar	W,x,al_worldz,#4000
 
+.initarmstrat
+	s_start_strat
 	s_jsr		.generate
 	s_bcc		.created
-	s_set_strat		x,flingboss_istrat
+	s_set_strat		x,.initarmstrat
 	s_jmp		.end
 .created
 	s_set_strat	x,.strat
 .strat
 	s_start_strat
+	lda	visualticks
+	beq	.nochk
+.rollin
+	pha
+	jsr	.rollin_step
+	bcs	.enterfight
+	pla
+	dec	a
+	bne	.rollin
+.nochk
+	s_keeprelto_player	x
+	s_add_playerz	x
+	jsr		.wavex
+	jmp		.keepitlinked
+.enterfight
+	pla
+	bra	.initmain
 
+.rollin_step
 	lda	al_rotx,x
 	sta	x1
 	clc
@@ -3095,16 +3115,16 @@ fling
 	s_sub_alvar	W,x,al_worldz,#50
 	a16
 	lda		#2000
-	s_jsr		dzdistless
-	SHORTA
-	s_bcc		.nochk
-.chk
-	s_cmp_alvar	B,x,al_rotx,#0
-	s_beq		.initmain
-.nochk
-	s_add_playerz	x
-	jsr		.wavex
-	jmp		.keepitlinked
+	jsr		.withinforward
+	shorta
+	bcc	.rollin_done
+	lda	al_rotx,x
+	bne	.rollin_done
+	sec
+	rts
+.rollin_done
+	clc
+	rts
 
 .backforabit
 .initmain
@@ -3123,6 +3143,7 @@ fling
 	s_beqdec_alvar		B,x,al_sbyte4,.crazy2
 	s_beqdec_alvar		B,x,al_sbyte4,.crazy2
 .noflash
+	s_keeprelto_player	x
 	s_add_playerz		x
 	s_jsr			.movebackandforth
 	s_jsr			.triggermissile
@@ -3233,6 +3254,18 @@ fling
 	s_jmp		.fin
 
 .movebackandforth
+	lda	visualticks
+	beq	.nomovestep
+.moveloop
+	pha
+	jsr	.movestep
+	pla
+	dec	a
+	bne	.moveloop
+.nomovestep
+	rts
+
+.movestep
 	s_jsr			.wavex
 	s_set_objtobeplayer	y
 	s_jmpNOT_alsflag	x,sflag3,.forward
@@ -3242,7 +3275,7 @@ fling
 
 	a16
 	lda	#2000
-	s_jsr	dzdistless
+	jsr	.withinforward
 	shorta
 	s_bcc	.notflag	
 ;	s_jmp_zdistmore		x,y,#2000,.notflag
@@ -3254,16 +3287,44 @@ fling
 
 	a16
 	lda	#500
-	s_jsr	dzdistless
+	jsr	.withinforward
 	shorta
-	s_bcc	.nochange
-;	s_jmp_zdistmore		x,y,#500,.nochange
+	bcc	.nochange
+	; Keep the whole charge on the forward side of the player.
+	a16
+	cmp	#460
+	bpl	.turnaway
+	lda.w	al_worldz,y
+	clc
+	adc	#460
+	sta	al_worldz,x
+.turnaway
+	a8
 .notflag	s_not_alsflag		x,sflag3
 .nochange
 	s_rts
+
+; Compare signed forward distance and leave it in A for the lower bound.
+.withinforward
+	longa
+	sta	x1
+	s_set_objtobeplayer	y
+	lda	al_worldz,x
+	sec
+	sbc.w	al_worldz,y
+	cmp	x1
+	bpl	.toofar
+	a8
+	sec
+	rts
+.toofar
+	a8
+	clc
+	rts
+
 .wavex
 	s_copy_alvar2var	W,x,x1,al_worldx
-	s_set_var2vartab	B,B,W,x1,gameframe,sintab,1
+	s_set_var2vartab	B,B,W,x1,visualframe,sintab,1
 	s_set_alvar		W,x,al_worldx,x1
 	s_rts
 .fchasey2	a16
@@ -3541,6 +3602,7 @@ fling
 	s_add_colanim		x,#1,#8,NOJUMP,#4
 	lda	#9
 	s_jsr	dincanimjmp_x
+	s_keeprelto_player	x
 	s_add_playerz		x
 	s_copy_alvar2var	W,x,svar_word1,al_sword1
 	s_add_alvar		W,x,al_worldz,svar_word1

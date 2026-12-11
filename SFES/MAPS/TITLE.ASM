@@ -135,7 +135,7 @@ timeovercont
 
 ;---------------------Version--------------------------------
 
-	settext	20,22					;set location of text
+	settext	17,22					;set location of text
 	showtxt	version					;Show the actual version
 
 .versionstringdone

@@ -152,6 +152,14 @@ starwolf_strat				;Wolf
 	lbeq	wolfexplode_istrat
 	lbmi	wolfexplode_istrat
 	
+	s_boss_steps	starwolf_step,.finish
+.finish
+	s_add_bossHP		x,al_hp		;update HP on hp bar
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_end_strat
+
+starwolf_step
 	s_set_objtobeplayer	y
 ;---------------------------------------		State 0 - move into starting position
 
@@ -177,7 +185,7 @@ starwolf_strat				;Wolf
 	s_achase_alvar		W,x,al_worldx,#-30,5
 	s_achase_alvar		W,x,al_worldy,#-400,5
 
-	s_jmp_notdelay		3,.nofire1				
+	s_jmp_notbossdelay		3,.nofire1
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -204,7 +212,7 @@ starwolf_strat				;Wolf
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3	
-	s_jmp_notdelay		3,.nofire2			
+	s_jmp_notbossdelay		3,.nofire2
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -225,7 +233,7 @@ starwolf_strat				;Wolf
 	s_achase_alvar		W,x,al_worldy,#-200,5
 	
 	
-	s_jmp_notdelay		3,.nofire3			
+	s_jmp_notbossdelay		3,.nofire3
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -252,7 +260,7 @@ starwolf_strat				;Wolf
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
-	s_jmp_notdelay		4,.nofire4				
+	s_jmp_notbossdelay		4,.nofire4
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -273,7 +281,7 @@ starwolf_strat				;Wolf
 	s_achase_alvar		W,x,al_worldy,#-100,5
 	
 	
-	s_jmp_notdelay		4,.nofire5		
+	s_jmp_notbossdelay		4,.nofire5
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -303,7 +311,7 @@ starwolf_strat				;Wolf
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
 	
-	s_jmp_notdelay		4,.nofire6		
+	s_jmp_notbossdelay		4,.nofire6
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -330,7 +338,7 @@ starwolf_strat				;Wolf
 	s_jmp_ifnotstate	x,7,.not7
 	s_achase_alvar		W,x,al_worldx,#0,5
 	s_achase_alvar		W,x,al_worldy,#-400,5
-	s_jmp_notdelay		4,.noball
+	s_jmp_notbossdelay		4,.noball
 	s_make_obj			#fireballz,.noball
 	s_set_colltype		y,ENEMY1
 	s_set_colltype		y,ENEMY2
@@ -371,7 +379,7 @@ starwolf_strat				;Wolf
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
-	s_jmp_notdelay		3,.nofire7		
+	s_jmp_notbossdelay		3,.nofire7
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -389,8 +397,6 @@ starwolf_strat				;Wolf
 
 
 
-	s_add_bossHP		x,al_hp		;update HP on hp bar
-	s_add_playerz	x
 	s_end_strat
 
 
@@ -420,6 +426,14 @@ starwolfteam1_strat			;leon
 	lbeq	wolfexplode1_istrat
 	lbmi	wolfexplode1_istrat
 
+	s_boss_steps	starwolfteam1_step,.finish
+.finish
+	s_add_bossHP		x,al_hp		;update HP on hp bar
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_end_strat
+
+starwolfteam1_step
 	s_set_objtobeplayer	y
 ;---------------------------------------		State 0 - move into starting position
 	
@@ -440,7 +454,7 @@ starwolfteam1_strat			;leon
 	s_achase_alvar		W,x,al_worldx,#-400,5
 	s_achase_alvar		W,x,al_worldy,#-200,5
 
-	s_jmp_notdelay		4,.nofire1				
+	s_jmp_notbossdelay		4,.nofire1
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -467,7 +481,7 @@ starwolfteam1_strat			;leon
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
-	s_jmp_notdelay		4,.nofire2				
+	s_jmp_notbossdelay		4,.nofire2
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -486,7 +500,7 @@ starwolfteam1_strat			;leon
 	s_achase_alvar		W,x,al_worldx,#-150,5
 	s_achase_alvar		W,x,al_worldy,#-100,5
 
-	s_jmp_notdelay		4,.nofire3
+	s_jmp_notbossdelay		4,.nofire3
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -513,7 +527,7 @@ starwolfteam1_strat			;leon
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
-	s_jmp_notdelay		4,.nofire4
+	s_jmp_notbossdelay		4,.nofire4
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -532,7 +546,7 @@ starwolfteam1_strat			;leon
 	s_achase_alvar		W,x,al_worldx,#-250,5
 	s_achase_alvar		W,x,al_worldy,#-420,5
 
-	s_jmp_notdelay		4,.nofire5
+	s_jmp_notbossdelay		4,.nofire5
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -559,7 +573,7 @@ starwolfteam1_strat			;leon
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
-	s_jmp_notdelay		3,.nofire6
+	s_jmp_notbossdelay		3,.nofire6
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -612,7 +626,7 @@ starwolfteam1_strat			;leon
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
-	s_jmp_notdelay		3,.nofire7		
+	s_jmp_notbossdelay		3,.nofire7
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -629,8 +643,6 @@ starwolfteam1_strat			;leon
 .not8
 ;----------------------------------------
 
-	s_add_bossHP		x,al_hp		;update HP on hp bar
-	s_add_playerz	x
 	s_end_strat
 
 
@@ -657,6 +669,14 @@ starwolfteam2_strat			;pigma
 	lbeq	wolfexplode2_istrat
 	lbmi	wolfexplode2_istrat
 
+	s_boss_steps	starwolfteam2_step,.finish
+.finish
+	s_add_bossHP		x,al_hp		;update HP on hp bar
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_end_strat
+
+starwolfteam2_step
 	s_set_objtobeplayer	y
 ;---------------------------------------		State 0 - move into starting position
 	
@@ -677,7 +697,7 @@ starwolfteam2_strat			;pigma
 	s_achase_alvar		W,x,al_worldx,#200,5
 	s_achase_alvar		W,x,al_worldy,#-300,5
 
-	s_jmp_notdelay		3,.nofire1				
+	s_jmp_notbossdelay		3,.nofire1
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -704,7 +724,7 @@ starwolfteam2_strat			;pigma
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
-	s_jmp_notdelay		3,.nofire2				
+	s_jmp_notbossdelay		3,.nofire2
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -723,7 +743,7 @@ starwolfteam2_strat			;pigma
 	s_achase_alvar		W,x,al_worldx,#-250,5
 	s_achase_alvar		W,x,al_worldy,#-420,5
 
-	s_jmp_notdelay		4,.nofire3
+	s_jmp_notbossdelay		4,.nofire3
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -750,7 +770,7 @@ starwolfteam2_strat			;pigma
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
-	s_jmp_notdelay		4,.nofire4
+	s_jmp_notbossdelay		4,.nofire4
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -769,7 +789,7 @@ starwolfteam2_strat			;pigma
 	s_achase_alvar		W,x,al_worldx,#200,5
 	s_achase_alvar		W,x,al_worldy,#-50,5
 
-	s_jmp_notdelay		3,.nofire5
+	s_jmp_notbossdelay		3,.nofire5
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -796,7 +816,7 @@ starwolfteam2_strat			;pigma
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
-	s_jmp_notdelay		4,.nofire6
+	s_jmp_notbossdelay		4,.nofire6
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -848,7 +868,7 @@ starwolfteam2_strat			;pigma
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
-	s_jmp_notdelay		3,.nofire7		
+	s_jmp_notbossdelay		3,.nofire7
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -865,8 +885,6 @@ starwolfteam2_strat			;pigma
 .not8
 ;----------------------------------------
 
-	s_add_bossHP		x,al_hp		;update HP on hp bar
-	s_add_playerz	x
 	s_end_strat
 
 
@@ -889,6 +907,14 @@ starwolfteam3_strat			;andrew
 	lbeq	wolfexplode3_istrat
 	lbmi	wolfexplode3_istrat
 
+	s_boss_steps	starwolfteam3_step,.finish
+.finish
+	s_add_bossHP		x,al_hp		;update HP on hp bar
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_end_strat
+
+starwolfteam3_step
 	s_set_objtobeplayer	y
 ;---------------------------------------		State 0 - move into starting position
 	
@@ -909,7 +935,7 @@ starwolfteam3_strat			;andrew
 	s_achase_alvar		W,x,al_worldx,#450,5
 	s_achase_alvar		W,x,al_worldy,#-50,5
 
-	s_jmp_notdelay		4,.nofire1				
+	s_jmp_notbossdelay		4,.nofire1
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -936,7 +962,7 @@ starwolfteam3_strat			;andrew
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
-	s_jmp_notdelay		3,.nofire2				
+	s_jmp_notbossdelay		3,.nofire2
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -955,7 +981,7 @@ starwolfteam3_strat			;andrew
 	s_achase_alvar		W,x,al_worldx,#350,5
 	s_achase_alvar		W,x,al_worldy,#-120,5
 
-	s_jmp_notdelay		4,.nofire3
+	s_jmp_notbossdelay		4,.nofire3
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -982,7 +1008,7 @@ starwolfteam3_strat			;andrew
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
-	s_jmp_notdelay		4,.nofire4
+	s_jmp_notbossdelay		4,.nofire4
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -1001,7 +1027,7 @@ starwolfteam3_strat			;andrew
 	s_achase_alvar		W,x,al_worldx,#-500,5
 	s_achase_alvar		W,x,al_worldy,#-250,5
 
-	s_jmp_notdelay		3,.nofire5
+	s_jmp_notbossdelay		3,.nofire5
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -1028,7 +1054,7 @@ starwolfteam3_strat			;andrew
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
-	s_jmp_notdelay		4,.nofire6
+	s_jmp_notbossdelay		4,.nofire6
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -1080,7 +1106,7 @@ starwolfteam3_strat			;andrew
 	adc	#700
 	sta	targetx
 	s_achase_alvar		W,x,al_worldz,targetx,3
-	s_jmp_notdelay		3,.nofire7		
+	s_jmp_notbossdelay		3,.nofire7
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -1097,8 +1123,6 @@ starwolfteam3_strat			;andrew
 .not8
 ;----------------------------------------
 
-	s_add_bossHP		x,al_hp		;update HP on hp bar
-	s_add_playerz	x
 	s_end_strat
 
 
@@ -1452,6 +1476,14 @@ luigi_strat
 	lbeq	luigiexplode_istrat
 	lbmi	luigiexplode_istrat
 
+	s_boss_steps	luigi_step,.finish
+.finish
+	s_add_bossHP		x,al_hp		;update HP on hp bar
+	s_keeprelto_player	x
+	s_add_playerz	x	
+	s_end_strat
+
+luigi_step
 	s_set_objtobeplayer	y
 	s_copy_alvar2var	W,y,targetx,al_worldz
 	a16
@@ -1480,7 +1512,7 @@ luigi_strat
 	s_achase_alvar		W,x,al_worldy,#-400,4
 	s_achase_alvar		W,x,al_worldx,#300,4
 	s_achase_alvar		W,x,al_worldz,targetx,4
-	s_jmp_notdelay		3,.nofire2				
+	s_jmp_notbossdelay		3,.nofire2
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -1502,7 +1534,7 @@ LAAAABEL
 	s_achase_alvar		W,x,al_worldy,#-100,4
 	s_achase_alvar		W,x,al_worldx,#-400,4
 	s_achase_alvar		W,x,al_worldz,targetx,4
-	s_jmp_notdelay		4,.nofire3
+	s_jmp_notbossdelay		4,.nofire3
 	jsr		fire_bonfiree
 .nofire3
 	s_decbne_alvar		B,x,al_sbyte1,.not2
@@ -1520,7 +1552,7 @@ labl
 	s_achase_alvar		W,x,al_worldz,targetx,4
 	s_add_alvar			B,x,al_roty,#10
 	s_add_alvar			B,x,al_rotz,#10
-	s_jmp_notdelay		4,.nofire4				
+	s_jmp_notbossdelay		4,.nofire4
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -1588,7 +1620,7 @@ PAREN
 	s_achase_alvar		W,x,al_worldy,#-500,3
 	s_achase_alvar		W,x,al_worldz,targetx,4
 	s_achase_alvar		W,x,al_worldx,#-500,3	
-	s_jmp_notdelay		4,.nofire6
+	s_jmp_notbossdelay		4,.nofire6
 	jsr		fire_bonfiree
 .nofire6
 
@@ -1599,8 +1631,6 @@ PAREN
 
 ;------------------
 
-	s_add_bossHP		x,al_hp		;update HP on hp bar
-	s_add_playerz	x	
 	s_end_strat
 
 
@@ -1629,6 +1659,14 @@ mario_strat
 	lbeq	marioexplode_istrat
 	lbmi	marioexplode_istrat
 
+	s_boss_steps	mario_step,.finish
+.finish
+	s_add_bossHP		x,al_hp		;update HP on hp bar
+	s_keeprelto_player	x
+	s_add_playerz	x	
+	s_end_strat
+
+mario_step
 	s_set_objtobeplayer	y
 	s_copy_alvar2var	W,y,targety,al_worldz
 	a16
@@ -1658,7 +1696,7 @@ mario_strat
 	s_achase_alvar		W,x,al_worldx,#-300,4
 	s_achase_alvar		W,x,al_worldz,targety,4
 
-	s_jmp_notdelay		3,.nofire2				
+	s_jmp_notbossdelay		3,.nofire2
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
 	s_weapon_rots2obj	y				;rotate towards player
@@ -1679,7 +1717,7 @@ PARANTLABAL
 	s_achase_alvar		W,x,al_worldy,#-100,4
 	s_achase_alvar		W,x,al_worldx,#400,4
 	s_achase_alvar		W,x,al_worldz,targety,4
-	s_jmp_notdelay		4,.nofire3
+	s_jmp_notbossdelay		4,.nofire3
 	jsr		fire_bonfiree
 .nofire3
 	s_decbne_alvar		B,x,al_sbyte1,.not2
@@ -1698,7 +1736,7 @@ parentlabelbccompilersucks
 	s_achase_alvar		W,x,al_worldz,targety,4
 	s_sub_alvar			B,x,al_roty,#10
 	s_sub_alvar			B,x,al_rotz,#10
-	s_jmp_notdelay		4,.nofire4				
+	s_jmp_notbossdelay		4,.nofire4
 	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -1764,7 +1802,7 @@ parentlabelbccompilersucks
 	s_achase_alvar		W,x,al_worldy,#-500,3
 	s_achase_alvar		W,x,al_worldx,#500,3	
 	s_achase_alvar		W,x,al_worldz,targety,4
-	s_jmp_notdelay		4,.nofire6
+	s_jmp_notbossdelay		4,.nofire6
 	jsr		fire_bonfiree
 .nofire6
 	s_decbne_alvar		B,x,al_sbyte1,.not5
@@ -1774,8 +1812,6 @@ parentlabelbccompilersucks
 
 ;---------------------------------------------
 
-	s_add_bossHP		x,al_hp		;update HP on hp bar
-	s_add_playerz	x	
 	s_end_strat
 	
 ;-------------------------------
@@ -2048,6 +2084,14 @@ blackrose_strat
 	lbeq	blackroseexp_strat	
 	lbmi	blackroseexp_strat
 
+	s_boss_steps	blackrose_step,.finish
+.finish
+	s_keeprelto_player	x
+	s_add_playerz		x
+	s_add_bossHP		x,al_hp		;update HP on hp bar
+	s_end_strat
+
+blackrose_step
 	s_set_objtobeplayer	y
 	s_copy_alvar2var	W,y,targetx2,al_worldz
 	a16
@@ -2059,9 +2103,9 @@ blackrose_strat
 	
 	s_jmp_alvarNE		B,x,al_sbyte4,#0,.nospincycle
 	IFNE	psychotic
-	s_jmp_notdelay		6,.nospincycle
+	s_jmp_notbossdelay		6,.nospincycle
 	ELSEIF
-	s_jmp_notdelay		7,.nospincycle
+	s_jmp_notbossdelay		7,.nospincycle
 	ENDC
 	s_set_alvar			B,x,al_sbyte4,#1
 	s_set_alvar			B,x,al_sbyte5,#40
@@ -2102,7 +2146,7 @@ blackrose_strat
 	sbc	#20
 	sta	targetx3
 	a8
-	s_jmp_notdelay		3,.nofire4				
+	s_jmp_notbossdelay		3,.nofire4
 ;	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -2121,7 +2165,7 @@ blackrose_strat
 	s_jmp_ifnotstate	x,2,.not2
 	s_achase_alvar	W,x,al_worldx,#0,4
 	s_achase_alvar	W,x,al_worldy,#-450,4
-	s_jmp_notdelay		4,.nofire3
+	s_jmp_notbossdelay		4,.nofire3
 ;	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -2140,7 +2184,7 @@ blackrose_strat
 	s_achase_alvar	W,x,al_worldz,targetx2,4
 	s_achase_alvar	W,x,al_worldx,#350,4
 	s_achase_alvar	W,x,al_worldy,#-350,4
-	s_jmp_notdelay		3,.nofire2
+	s_jmp_notbossdelay		3,.nofire2
 ;	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -2182,7 +2226,7 @@ blackrose_strat
 	adc	#7
 	sta	targety3
 	a8
-	s_jmp_notdelay		3,.nofire1			
+	s_jmp_notbossdelay		3,.nofire1
 ;	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -2199,7 +2243,7 @@ blackrose_strat
 	s_jmp_ifnotstate	x,6,.not6
 	s_achase_alvar	W,x,al_worldx,#400,4
 	s_achase_alvar	W,x,al_worldy,#-150,4
-	s_jmp_notdelay		4,.nofire5		
+	s_jmp_notbossdelay		4,.nofire5
 ;	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
@@ -2224,8 +2268,6 @@ blackrose_strat
 
 
 
-	s_add_playerz		x
-	s_add_bossHP		x,al_hp		;update HP on hp bar
 	s_end_strat
 
 
@@ -2356,6 +2398,15 @@ corncruiser_strat
 	lda.l	al_hp,x
 	lbeq	bexplode_istrat
 	lbmi	bexplode_istrat
+	s_boss_steps	corncruiser_step,.finish
+.finish
+	s_keeprelto_player	x
+	s_add_playerz		x
+	s_add_bossHP		x,al_hp		;update HP on hp bar
+	s_rotpos_allchildren	x								;rotate all body parts with body
+	s_end_strat
+
+corncruiser_step
 	s_set_objtobeplayer	y
 	s_copy_alvar2var	W,y,targetx3,al_worldz
 	a16
@@ -2424,7 +2475,7 @@ corncruiser_strat
 	s_achase_alvar		W,x,al_worldz,targetx3,3
 	jsr	openlatch								;open latch
 	s_face_player		x,2,0
-	s_jmp_notdelay		5,.nfire
+	s_jmp_notbossdelay		5,.nfire
 	jsr	firerockets
 .nfire
 
@@ -2446,7 +2497,7 @@ corncruiser_strat
 	s_achase_alvar		W,x,al_worldy,#-100,5
 	s_achase_alvar		W,x,al_worldz,targetx3,3
 	jsr	closelatch								;close latch
-	s_jmp_notdelay		5,.nfire2
+	s_jmp_notbossdelay		5,.nfire2
 	jsr	firerockets
 .nfire2
 
@@ -2500,9 +2551,6 @@ corncruiser_strat
 .not9
 ;-----------------------------------
 
-	s_add_playerz		x
-	s_add_bossHP		x,al_hp		;update HP on hp bar
-	s_rotpos_allchildren	x								;rotate all body parts with body
 	s_end_strat
 
 
@@ -3022,8 +3070,16 @@ yoshi_strat
 	lbeq	blackroseexp2_strat
 
 
+	s_boss_steps	yoshi_step,.finish
+.finish
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_add_bossHP	x,al_hp
+	s_end_strat
+
+yoshi_step
 	s_jmp_alvareq	B,x,al_sbyte5,#0,.okhit
-	s_jmp_notdelay	1,.noflash
+	s_jmp_notbossdelay	1,.noflash
 	s_set_alsflag		x,hitflash	;flash
 .noflash
 	s_decbne_alvar	B,x,al_sbyte5,.okhit
@@ -3172,8 +3228,6 @@ yoshi_strat
 	s_copy_alvar2var	W,y,targetx,al_worldz
 	s_add_var		W,targetx,#600
 	s_achase_alvar	W,x,al_worldz,targetx,4
-	s_add_playerz	x
-	s_add_bossHP	x,al_hp
 	s_end_strat
 	
 	

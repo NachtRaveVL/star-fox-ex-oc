@@ -34,7 +34,7 @@ irqcode_l
 	pha
 	i16
 	jsr	mouse_read2
-	jsl	latchmousemotion_l
+	jsr	latchmousemotion
 	pla
 	sta	mouse_y1
 	pla
@@ -1200,6 +1200,35 @@ irqblank	lda	#1
 
 	shorta
 irqbit1	i16
+	IFNE	HARDWARE
+irq30blanklines	equ	8
+	; Leave room after the second bitmap DMA for OAM, VRAM and CGRAM.
+	; Shorten the first visible run so bottom blanking still starts on time.
+	lda	fpsspeed
+	cmp	#1
+	bne	.standardblank
+	lda.l	xhdma_inidisp
+	cmp	#15+safeinidisptop
+	bne	.blanked
+	lda	#15+safeinidisptop+irq30blanklines
+	sta.l	xhdma_inidisp
+	lda.l	xinidisp1-1
+	sec
+	sbc	#irq30blanklines
+	bra	.setblank
+.standardblank
+	lda.l	xhdma_inidisp
+	cmp	#15+safeinidisptop+irq30blanklines
+	bne	.blanked
+	lda	#15+safeinidisptop
+	sta.l	xhdma_inidisp
+	lda.l	xinidisp1-1
+	clc
+	adc	#irq30blanklines
+.setblank
+	sta.l	xinidisp1-1
+.blanked
+	ENDC
 	lda	#4
 	sta	trans_flag
 .jmpin	local	 
@@ -1450,7 +1479,7 @@ irqbit3	lda	noirqbit3
 	bne	.donehack		; Already sampled at the start of the IRQ.
 .readmouse
 	jsr	mouse_read2
-	jsl	latchmousebuttons_l
+	jsr	latchmousebuttons
 ;	jsr	scope_read	
 .donehack
 	a8
@@ -1471,7 +1500,7 @@ irqbit3	lda	noirqbit3
 	a8
 .nomulti
 	a8
-	jsl	latchgameinput_l
+	jsr	latchgameinput
 
 ;--------------NTT PAD READ - FOR NORMAL GAMEPLAY-----------
 
@@ -2827,6 +2856,179 @@ read_mpa
 	sta	$4201
 
 	rts
+
+; IRQ input sampling must execute from WRAM while the GSU owns ROM.
+	shorta
+	longi
+latchgameinput
+	phx
+	ldx	#0
+	lda	contl0
+	jsr	latchpadlow
+	lda	cont0
+	jsr	latchpadhigh
+	inx
+	lda	contl1
+	jsr	latchpadlow
+	lda	cont1
+	jsr	latchpadhigh
+	lda	multitapmode
+	beq	.checkactive
+	inx
+	lda	con3
+	jsr	latchpadlow
+	lda	con3+1
+	jsr	latchpadhigh
+	inx
+	lda	con4
+	jsr	latchpadlow
+	lda	con4+1
+	jsr	latchpadhigh
+	inx
+	lda	con5
+	jsr	latchpadlow
+	lda	con5+1
+	jsr	latchpadhigh
+.checkactive
+	plx
+	lda	freezestrats
+	and	#3
+	bne	.discard
+	lda	gameflags2
+	and	#gf2_ingame
+	bne	.done
+.discard
+	jsl	discardgameinput_l
+.done
+	rts
+
+; X is the pad index and A holds the byte from this sample.
+latchpadlow
+	pha
+	eor	sampledpadlow,x
+	and	1,s
+	ora	queuedpadpress,x
+	sta	queuedpadpress,x
+	lda	sampledpadlow,x
+	and	#key_leftl!key_rightl
+	bne	.held
+	lda	1,s
+	and	#key_leftl!key_rightl
+	beq	.held
+	sta	queuedrollpress,x
+.held
+	pla
+	sta	sampledpadlow,x
+	rts
+
+latchpadhigh
+	pha
+	eor	sampledpadhigh,x
+	and	1,s
+	ora	queuedpadhigh,x
+	sta	queuedpadhigh,x
+	pla
+	sta	sampledpadhigh,x
+	rts
+
+; An empty packet cannot erase motion before the strategy reads it.
+	shorta
+latchmousemotion
+	jsr	latchmousebuttons
+	bcc	.clear
+	lda	mouse_x1
+	ora	mouse_y1
+	and	#$7f
+	beq	.done
+	lda	mouse_x1
+	sta	queuedmousex
+	lda	mouse_y1
+	sta	queuedmousey
+.done
+	rts
+.clear
+	stz	queuedmousex
+	stz	queuedmousey
+	rts
+
+; Keep short presses until a strategy can handle them. A chord takes
+; precedence over either button while the second button is being pressed.
+latchmousebuttons
+	lda	mouse_con1
+	beq	.disconnected
+	lda	freezestrats
+	and	#3
+	bne	.inactive
+	lda	gameflags2
+	and	#gf2_ingame
+	beq	.inactive
+	lda	mouse_sw1
+	cmp	sampledmousebuttons
+	beq	.active
+	cmp	#3
+	beq	.chord
+	lda	sampledmousebuttons
+	cmp	#3
+	beq	.remember		; A partial chord release is not a new click.
+	lda	mouse_sw1
+	ora	queuedmousepress
+	sta	queuedmousepress
+.remember
+	lda	mouse_sw1
+	sta	sampledmousebuttons
+.active
+	sec
+	rts
+
+.chord
+	lda	mousechordtime
+	beq	.first
+	stz	mousechordtime
+	lda	queuedmousepress
+	eor	#mousepressswap
+	bra	.queuechord
+.first
+	lda	#mousechordlimit
+	sta	mousechordtime
+	lda	queuedmousepress
+.queuechord
+	and	#mousepressswap
+	ora	#mousepresschord
+	sta	queuedmousepress
+	bra	.remember
+
+.inactive
+	lda	mouse_sw1
+	sta	sampledmousebuttons
+	bra	.clear
+.disconnected
+	stz	sampledmousebuttons
+.clear
+	stz	queuedmousepress
+	stz	mousechordtime
+	clc
+	rts
+
+discardgameinput_l
+	php
+	sei
+	a16
+	stz	queuedpadpress
+	stz	queuedpadpress+2
+	stz	queuedpadpress+4
+	stz	queuedpadpress+6
+	stz	queuedpadpress+8
+	stz	queuedmousex
+	stz	queuedmousepress
+	stz	queuedpadhigh
+	stz	queuedpadhigh+2
+	a8
+	stz	queuedpadhigh+4
+	stz	playermousebuttons
+	stz	mousechordtime
+	plp
+	shorta
+	rtl
 
     DB	"MODIFIED FROM SHVC MULTI5 BIOS V1.00"
     DB	"END OF MULTI5 BIOS"

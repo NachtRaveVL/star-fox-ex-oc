@@ -118,7 +118,7 @@ transfer_l
 	lbne	changeobjs
 	bit	#1
 	beq	.advance
-	jsr	discardgameinput
+	jsl	discardgameinput_l
 	brl	stratsfrozen
 .advance
 	jsr	accumulatevisualtime
@@ -182,7 +182,7 @@ normstrats
 
 
 changeobjs
-	jsr	discardgameinput
+	jsl	discardgameinput_l
 	jsr	dostrats2
 
 
@@ -626,164 +626,6 @@ transswap
 
 ;-----------------------------------------------------------------------
 
-latchpadpress	macro	; held low byte, pad index
-	lda	\1
-	eor	sampledpadlow+\2
-	and	\1
-	ora	queuedpadpress+\2
-	sta	queuedpadpress+\2
-	lda	sampledpadlow+\2
-	and	#key_leftl!key_rightl
-	bne	.held\@
-	lda	\1
-	and	#key_leftl!key_rightl
-	beq	.held\@
-	sta	queuedrollpress+\2
-.held\@
-	lda	\1
-	sta	sampledpadlow+\2
-	endm
-
-latchpadhigh	macro	; held high byte, pad index
-	lda	\1
-	eor	sampledpadhigh+\2
-	and	\1
-	ora	queuedpadhigh+\2
-	sta	queuedpadhigh+\2
-	lda	\1
-	sta	sampledpadhigh+\2
-	endm
-
-; Called by the game IRQ after reading the pads, including on transfers
-; that only render. A strategy tick takes a snapshot and consumes it once.
-	shorta
-latchgameinput_l
-	latchpadpress	contl0,0
-	latchpadpress	contl1,1
-	latchpadhigh	cont0,0
-	latchpadhigh	cont1,1
-	lda	multitapmode
-	lbeq	.checkactive
-	latchpadpress	con3,2
-	latchpadpress	con4,3
-	latchpadpress	con5,4
-	latchpadhigh	con3+1,2
-	latchpadhigh	con4+1,3
-	latchpadhigh	con5+1,4
-.checkactive
-	lda	freezestrats
-	and	#3
-	bne	.discard
-	lda	gameflags2
-	and	#gf2_ingame
-	bne	.done
-.discard
-	jsr	discardgameinput
-.done	rtl
-
-; An empty packet cannot erase motion before the strategy reads it.
-	shorta
-latchmousemotion_l
-	jsr	latchmousebuttons
-	bcc	.clear
-	lda	mouse_x1
-	ora	mouse_y1
-	and	#$7f
-	beq	.done
-	lda	mouse_x1
-	sta	queuedmousex
-	lda	mouse_y1
-	sta	queuedmousey
-.done
-	rtl
-.clear
-	stz	queuedmousex
-	stz	queuedmousey
-	rtl
-
-latchmousebuttons_l
-	jsr	latchmousebuttons
-	rtl
-
-; Keep short presses until a strategy can handle them. A chord takes
-; precedence over either button while the second button is being pressed.
-latchmousebuttons
-	lda	mouse_con1
-	beq	.disconnected
-	lda	freezestrats
-	and	#3
-	bne	.inactive
-	lda	gameflags2
-	and	#gf2_ingame
-	beq	.inactive
-	lda	mouse_sw1
-	cmp	sampledmousebuttons
-	beq	.active
-	cmp	#3
-	beq	.chord
-	lda	sampledmousebuttons
-	cmp	#3
-	beq	.remember		; A partial chord release is not a new click.
-	lda	mouse_sw1
-	ora	queuedmousepress
-	sta	queuedmousepress
-.remember
-	lda	mouse_sw1
-	sta	sampledmousebuttons
-.active
-	sec
-	rts
-
-.chord
-	lda	mousechordtime
-	beq	.first
-	stz	mousechordtime
-	lda	queuedmousepress
-	eor	#mousepressswap
-	bra	.queuechord
-.first
-	lda	#mousechordlimit
-	sta	mousechordtime
-	lda	queuedmousepress
-.queuechord
-	and	#mousepressswap
-	ora	#mousepresschord
-	sta	queuedmousepress
-	bra	.remember
-
-.inactive
-	lda	mouse_sw1
-	sta	sampledmousebuttons
-	bra	.clear
-.disconnected
-	stz	sampledmousebuttons
-.clear
-	stz	queuedmousepress
-	stz	mousechordtime
-	clc
-	rts
-
-discardgameinput
-	php
-	sei
-	a16
-	stz	queuedpadpress
-	stz	queuedpadpress+2
-	stz	queuedpadpress+4
-	stz	queuedpadpress+6
-	stz	queuedpadpress+8
-	stz	queuedmousex
-	stz	queuedmousepress
-	stz	queuedpadhigh
-	stz	queuedpadhigh+2
-	a8
-	stz	queuedpadhigh+4
-	stz	playermousebuttons
-	stz	mousechordtime
-	plp
-	shorta
-	rts
-
 takegameinput
 	phx
 	php
@@ -875,6 +717,7 @@ stratlp	stz	aldead
 	bra	.killed
 .cont
 	jsl	finishviewsteps_l
+	jsl	reticleframe_l
 	; Other strategy drivers also run actors during cutscenes.
 	a16
 	stz	pressedcontl0

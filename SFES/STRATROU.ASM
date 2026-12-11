@@ -3595,8 +3595,8 @@ sr_copyrotsxy
 
 
 sr_keeprelto_playerX
-	a16
-	lda	playervelZ
+	jsr	relativeplayerz
+	longa
 	sec
 	sbc	pviewvelz
 	clc
@@ -3606,8 +3606,8 @@ sr_keeprelto_playerX
 	rtl
 
 sr_keeprelto_playerY
-	a16
-	lda	playervelZ
+	jsr	relativeplayerz
+	longa
 	sec
 	sbc	pviewvelz
 	clc
@@ -3615,6 +3615,22 @@ sr_keeprelto_playerY
 	sta.w	al_worldz,y
 	a8
 	rtl
+
+
+; In play, lastzchange contains the distance actually covered over the
+; strategy interval. The stage displays still use their nominal motion.
+relativeplayerz
+	shorta
+	lda	gameflags2
+	bit	#gf2_ingame
+	beq	.nominal
+	a16
+	lda	lastzchange
+	rts
+.nominal
+	a16
+	lda	playervelz
+	rts
 
 
 sr_zero_vecsX

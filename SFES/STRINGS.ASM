@@ -6,7 +6,7 @@ strats_start
 
 version
 	dw	0
-	db	"v1.11.03"
+	db	"v1.11.03-OC"
 	dw	0
 
 msu1text
@@ -27,10 +27,9 @@ fpscountertext
 nobackgroundstext
 	dw	0
 	db	"NO BACKGROUNDS"
-	dw	0
 
 blankspace
-	dw	0
+	dw	0	; Also terminates the preceding even-length string.
 	db	" "
 	dw	0
 

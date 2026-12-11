@@ -7239,6 +7239,34 @@ MYNARG	=	NARG
 		stratmac_end
 	ENDM
 ;-----------------------------------------------------------------------------
+; Advance boss attacks on the reference clock, with one phase per tick.
+s_boss_steps	MACRO	step,done
+	lda	visualticks
+	beq	\2
+	pha
+	lda	visualframe
+	sec
+	sbc	visualticks
+	sta	bossstepframe
+	pla
+.step\@	pha
+	inc	bossstepframe
+	jsl	\1
+	pla
+	dec	a
+	bne	.step\@
+	ENDM
+
+s_jmp_notbossdelay	MACRO	delay,label
+	lda	bossstepframe
+	IFEQ	PSYCHOTIC
+	and	#(1<<\1)-1
+	ELSEIF
+	and	#(1<<\1-1)-1
+	ENDC
+	rlbne	\2
+	ENDM
+
 	IFEQ	PSYCHOTIC
 s_jmp_notdelay		MACRO		#delay(1-8),label,[offset]
 	stratmac_start

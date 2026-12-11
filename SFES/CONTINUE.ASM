@@ -4922,7 +4922,7 @@ configmenu
 	showtxt	version
 
 	IFNE	MSU1
-	settext	10,19
+	settext	13,19
 	showtxt	msu1text
 	ENDC
 

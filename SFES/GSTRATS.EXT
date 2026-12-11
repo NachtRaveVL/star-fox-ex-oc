@@ -43,6 +43,7 @@
 	global	GEN_WEAPON
 	global	fire_shotgun
 	global	FIRE_GODGUN
+	global	reticleframe_l
 	global	FIRE_NEWWEAPON
 	global	FIRE_REBELASER			
 	global	FIRE_ELASER

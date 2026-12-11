@@ -122,7 +122,7 @@ alcon	=	1
 	include	GILESalc.inc
 
 	xalc	friends,2
-xlen	=	25*1024+350
+xlen	=	25*1024+350+384	; Include the IRQ input queue routines.
 	xalc	xroutines,xlen
 
 
@@ -1067,6 +1067,10 @@ viewsteplimit	equ	5*2
 	alc	pressedcon3h,1
 	alc	pressedcon4h,1
 	alc	pressedcon5h,1
+	alc	reticlepending,1
+	alc	reticlenear,2
+	alc	reticlefar,2
+	alc	bossstepframe,1
 
 	; Keep thirds of a world unit between flight and camera updates.
 	alc	playerzremainder,2

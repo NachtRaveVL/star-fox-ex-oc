@@ -1089,7 +1089,7 @@ path_istrat
 	s_set_objtobeplayer	y
 	s_set_WP		x,y,1,pathx1,pathy1,pathz1
 	s_jmp_NOTalsflag	x,sflag1,.noplayerpathz2
-	s_add_playerz		x
+	jsr		pathrelativez
 .noplayerpathz2
 	s_goto_WP		x,x,1,pathz2,20,2,0,#300,#0,.continue
 	jmp		.dontaddvecs
@@ -1117,7 +1117,7 @@ path_istrat
 	s_beq			.continue2
 	s_set_WP		x,y,1,pathx1,pathy1,pathz1
 	s_jmp_NOTalsflag	x,sflag1,.noplayerpathz2_2
-	s_add_playerz		x
+	jsr		pathrelativez
 .noplayerpathz2_2
 	s_goto_WP		x,x,1,pathz2,1,2,0,#300,#0,.continue2
 	jmp		.dontaddvecs
@@ -2905,7 +2905,7 @@ teammateselectchance	equ	3
 .norelvel
 
 	s_jmp_NOTalsflag	x,sflag1,.noplayerz
-	s_add_playerz	x
+	jsr	pathrelativez
 .noplayerz
 	s_jmp_NOTalsflag	x,sflag2,.dontalwaysgenvecs
 	s_jsr			.genvecs
@@ -2944,6 +2944,17 @@ teammateselectchance	equ	3
 ;--- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
 ;- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ;--- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
+
+; Follow the actual flight step while the stage is active.
+pathrelativez
+	lda	gameflags2
+	bit	#gf2_ingame
+	beq	.display
+	s_add_alvar	W,x,al_worldz,lastzchange
+	rts
+.display
+	s_add_playerz	x
+	rts
 
 pathhit_istrat
 	s_set_alsflag	x,sflag7

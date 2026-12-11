@@ -996,7 +996,7 @@ w99	;God Gun
 	lda	nogodgun
 	lbne	beamb
 
-	s_weapon_pos		#0,#0,#0     
+	s_weapon_pos		#0,#0,#80
 	s_weapon_rot		#0,#0
 	jsl	fire_godgun
 	trigse			$36
@@ -1172,6 +1172,11 @@ playerspeedstop_Istrat
 init_strats_l
 
 	a8i16
+	stz	reticlepending
+	stz	reticlenear
+	stz	reticlenear+1
+	stz	reticlefar
+	stz	reticlefar+1
 ;unused
 	ifeq	1
 	lda	ptworevivedelay
@@ -2469,33 +2474,7 @@ init_strats_l
 	lda	nocrosshairpls
 	cmp	#2
 	lbne	.nosh
-	s_make_obj	#nullshape,.nosh
-	lda	fpsspeed
-	beq	.nonono
-	cmp	#3
-	beq	.nonono
-	s_set_alsflag	y,invisible
-.nonono
-	lda	currxhair
-	asl	a
-	sta.w			al_sbyte3,y
-	phx
-	tyx
-	s_set_alvar2alvartab	B,W,W,x,al_shape,x,al_sbyte3,xhairreallist
-	plx
-	s_sprite_obj	y,#0
-	s_copy_pos	y,x
-;	s_add_alvar	W,y,al_worldz,#80
-	s_copy_rots	y,x
-	s_copy_vecs	y,x
-	phx
-	tyx
-	s_gen_3dvecs		x,al_roty,al_rotx,al_speed,2
-	s_addgen_3dvecs		x,al_roty,al_rotx,al_speed,2
-	plx
-	s_add_vecs2pos	y
-	s_set_strat	y,test_istrat
-
+	inc	reticlepending
 
 .nosh
 
@@ -2717,7 +2696,7 @@ init_strats_l
 	and	#jphash
 	lbeq	.nojphash
 	a8
-	s_weapon_pos		#0,#0,#0     
+	s_weapon_pos		#0,#0,#80
 	s_weapon_rot		#0,#0
 	jsl	fire_godgun
 .nojphash
@@ -6236,6 +6215,51 @@ fire_nuke2	; player's special weapon
 	s_set_colltype		y,friend
 	jsr			gen_weapon
 .badobj	rtl
+;*****************************************************************************
+; Project both markers from the same player pose after movement.
+reticleframe_l
+	a8i16
+	lda	reticlepending
+	beq	.done
+	ldx	playpt
+	ldy	reticlenear
+	lda	#0
+	jsr	.marker
+	ldy	reticlefar
+	lda	#1
+	jsr	.marker
+.done	rtl
+.marker
+	cpy	#0
+	bne	.position
+	pha
+	s_make_obj	#nullshape,.noobj
+	s_sprite_obj	y,#0
+	s_set_alsflag	y,colldisable
+	s_set_strat	y,test_istrat
+	pla
+	sta.w	al_sbyte4,y
+.position
+	s_copy_pos	y,x
+	s_copy_rots	y,x
+	phx
+	tyx
+	lda	currxhair
+	asl	a
+	sta	al_sbyte3,x
+	s_set_alvar2alvartab	B,W,W,x,al_shape,x,al_sbyte3,xhairreallist
+	s_set_speed	x,#127
+	s_gen_3dvecs	x,al_roty,al_rotx,al_speed,1
+	s_addgen_3dvecs	x,al_roty,al_rotx,al_speed,1
+	s_add_vecs2pos	x
+	lda	al_sbyte4,x
+	beq	.near
+	s_add_vecs2pos	x	; The far marker is two aim steps from the player.
+.near	plx
+	rts
+.noobj	pla
+	rts
+
 ;*****************************************************************************
 fire_GodGun	; destroys lots of shit.
 	s_make_obj		#elaserfire,.badobj
