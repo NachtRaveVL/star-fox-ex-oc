@@ -3544,7 +3544,7 @@ fling
 	s_rts
 
 .triggermissile3
-	s_jmp_notdelay		6,.nofire
+	s_jmp_notbossdelay	6,.nofire
 	s_cmp_alvar		B,x,al_hp,#flingboss2HP/2
 	s_bmi			.harder
 	s_weapon_rot		#deg11,#deg45+deg22
@@ -3598,12 +3598,19 @@ fling
 	s_jmp		.end
 .almostgone2
 	s_start_strat
+	s_keeprelto_player	x
+	s_add_playerz		x
+	s_boss_steps	.phase2step,.phase2follow
+.phase2follow
+	s_set_objtobealvar	y,x,al_ptr
+	s_jsr			.position5
+	s_add_bossHP		x,al_hp
+	s_end_strat
 
+.phase2step
 	s_add_colanim		x,#1,#8,NOJUMP,#4
 	lda	#9
 	s_jsr	dincanimjmp_x
-	s_keeprelto_player	x
-	s_add_playerz		x
 	s_copy_alvar2var	W,x,svar_word1,al_sword1
 	s_add_alvar		W,x,al_worldz,svar_word1
 	s_beqdec_alvar		W,x,al_sword1,.backfoth
@@ -3632,13 +3639,10 @@ fling
 	adc	al_roty,x
 	sta	al_roty,x
 
-	s_set_objtobealvar	y,x,al_ptr
-	s_jsr			.position5
 	s_jsr			.triggermissile3
-	s_add_bossHP		x,al_hp
 	s_end_strat
 
-.backfoth	s_jsr			.movebackandforth
+.backfoth	s_jsr			.movestep
 	s_jmp			.spinning
 
 .generate3

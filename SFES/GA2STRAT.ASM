@@ -3467,16 +3467,22 @@ bossseamon_Istrat
 	s_set_alvar	B,x,al_sbyte4,#3
 bossseamon_strat
 	s_start_strat
+	s_boss_steps	bossseamon_step,.follow
+.follow
+	s_keeprelto_player	x
+	s_add_playerZ	x
+	s_end_strat
 
+bossseamon_step
 ;-----------------------------------------------------------
 	s_jmp_ifnotstate	x,0,.ns0	; move around in distance.
 	s_set_alsflag		x,colldisable
-	s_beqdec_alvar		B,x,al_sbyte3,setstate2
+	s_beqdec_alvar		B,x,al_sbyte3,.setstate2
 	s_speedto	x,#20,1
 	s_gen_vecs	x,al_sbyte2,al_speed
     	s_set_alvar	W,x,al_vz,#-40
 	s_add_alvar	B,x,al_sbyte2,#4
-	s_jmp_notdelay	5,.ns0,al1pt
+	s_jmp_notbossdelay	5,.ns0,al1pt
 	jsl		enemydownsea_l
 	jsl		makesplash_srou_l
 	s_set_alvar	B,x,al_sbyte1,#10
@@ -3502,13 +3508,13 @@ bossseamon_strat
 	jsl		enemydownsea_l
 	jsl		makesplash_srou_l
 	s_add_vecs2pos		x
-	s_beqdec_alvar		B,x,al_sbyte4,setstate5
+	s_beqdec_alvar		B,x,al_sbyte4,.setstate5
 	s_next_state		x
 .ns2
 ;-----------------------------------------------------------
 	s_jmp_ifnotstate	x,3,.ns3 
 	s_jmp_alvarMI		W,x,al_vy,.nfire
-	s_jmp_notdelay		3,.nfire,al1pt
+	s_jmp_notbossdelay		3,.nfire,al1pt
 	s_weapon_pos		#0,#0,#0
 	s_set_objtobeplayer	y
 	s_weapon_rots2obj	y
@@ -3528,7 +3534,7 @@ bossseamon_strat
 ;-----------------------------------------------------------
 	s_jmp_ifnotstate	x,4,.ns4 
 	s_set_alsflag		x,colldisable
-	s_beqdec_alvar		B,x,al_sbyte3,setstate2
+	s_beqdec_alvar		B,x,al_sbyte3,.setstate2
 .ns4
 
 ;-----------------------------------------------------------
@@ -3589,8 +3595,14 @@ bossseamon_strat
 	s_limit_alvar		W,x,al_worldx,bridge_minX*2,bridge_maxX*2
 
 	s_Add_vecs2pos	x
-	s_add_playerZ	x
 	s_end_strat
+
+.setstate2
+	s_set_state	x,#2
+	jmp	bossseamon_step
+.setstate5
+	s_set_state	x,#5
+	jmp	bossseamon_step
 	
 bossseamonexp_Istrat
 	s_start_strat

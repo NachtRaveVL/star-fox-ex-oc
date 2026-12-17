@@ -82,19 +82,29 @@ kandologo_strat
 
 boxxiedriveby_istrat
 	s_start_strat
+	s_set_alvar	B,x,al_sbyte1,#0
 	s_set_alsflag	x,nohitaffect
 	s_set_strat	x,boxxiedriveby_strat
 	
 boxxiedriveby_strat			;drive-by shooting/nuking
 	s_start_strat
+	s_boss_steps	boxxiedriveby_step,.follow
+.follow
+	s_keeprelto_player	x
 	s_add_playerz	x
-	s_add_alvar	W,x,al_worldx,#70
-	s_add_alvar	B,x,al_rotx,#5
-	s_add_alvar	B,x,al_roty,#10
 	s_jmp_alvarMORE	W,x,al_worldx,#3000,.done
 	s_end_strat
 .done
 	s_remove_obj	x
+	s_end_strat
+
+boxxiedriveby_step
+	jsr	boxxiedriveby_tick
+	bcc	.done
+	s_add_alvar	W,x,al_worldx,#70
+	s_add_alvar	B,x,al_rotx,#5
+	s_add_alvar	B,x,al_roty,#10
+.done
 	s_end_strat
 
 
@@ -107,20 +117,43 @@ boxxiedriveby_strat			;drive-by shooting/nuking
 
 boxxiedriveby2_istrat
 	s_start_strat
+	s_set_alvar	B,x,al_sbyte1,#0
 	s_set_alsflag	x,nohitaffect
 	s_set_strat	x,boxxiedriveby2_strat
 	
 boxxiedriveby2_strat			;drive-by shooting/nuking
 	s_start_strat
+	s_boss_steps	boxxiedriveby2_step,.follow
+.follow
+	s_keeprelto_player	x
 	s_add_playerz	x
-	s_sub_alvar	W,x,al_worldx,#70
-	s_sub_alvar	B,x,al_rotx,#17
-	s_sub_alvar	B,x,al_roty,#3
 	s_jmp_alvarLESS	W,x,al_worldx,#-3000,.done
 	s_end_strat
 .done
 	s_remove_obj	x
 	s_end_strat
+
+boxxiedriveby2_step
+	jsr	boxxiedriveby_tick
+	bcc	.done
+	s_sub_alvar	W,x,al_worldx,#70
+	s_sub_alvar	B,x,al_rotx,#17
+	s_sub_alvar	B,x,al_roty,#3
+.done
+	s_end_strat
+
+boxxiedriveby_tick
+; Carry marks a stock movement step, four times per seven gameplay ticks.
+	lda	al_sbyte1,x
+	clc
+	adc	#4
+	cmp	#7
+	bcc	.save
+	sbc	#7
+.save
+	sta	al_sbyte1,x
+	rts
+
 
 ;---------------------------------------------------
 ;---------------------------------------------------
@@ -1458,9 +1491,14 @@ bossBrobnextstate
 
 bossB_Istrat
 	s_start_strat
+	s_set_alvar	B,x,al_sbyte5,#9
 	lda	whichroute
 	cmp	#6
 	beq	.morehp
+	cmp	#4
+	bcc	.normalhp
+	s_set_alvar	B,x,al_sbyte5,#10
+.normalhp
 	s_set_aldata	x,#bossBairHP,#bossBAP
 	s_set_bossmaxHP	#bossBairHP
 	bra	.donehp
@@ -1476,6 +1514,7 @@ bossB_Istrat
 	s_set_alvar	B,x,al_rotx,#-deg90
 	s_set_alvar	B,x,al_roty,#deg90
 	s_set_speed	x,#40
+	s_set_alvar	B,x,al_sbyte6,#0
 
 	s_nodepthcue	x
 
@@ -1489,6 +1528,14 @@ bossB_strat
 	lbeq	.hold
 .step
 	pha
+; Route 3 and the classic encounter take longer to approach at stock speed.
+	lda	al_sbyte6,x
+	clc
+	adc	al_sbyte5,x
+	cmp	#16
+	lbcc	.accumulate
+	sbc	#16
+	sta	al_sbyte6,x
 	s_set_objtobeplayer	y
 	s_obj2obj_3dangle	x,y,al_roty,al_rotx,4
 
@@ -1497,6 +1544,10 @@ bossB_strat
 .nstop
 	jsr	bossBvec_srou
 	jsr	bossBtrail_srou
+	bra	.next
+.accumulate
+	sta	al_sbyte6,x
+.next
 	pla
 	dec	a
 	lbne	.step
@@ -3063,6 +3114,11 @@ dodolegs_strat
 	s_setnoremove_behind	x	;don't remove behind camera
 	s_keeprelto_player	x
 	s_add_playerz	x			;add player's z position to objects
+	s_boss_steps	dodolegs_step,.finish
+.finish
+	s_end_strat
+
+dodolegs_step
 	s_set_objtobemother	y,x		;set mother to be Y
 	lda.w	al_sflags,y			;load sflags for Y
 	beq	.movethoselegs			;if set to 0, move the legs as its on the ground
@@ -3092,7 +3148,16 @@ dodohead_strat					;looping strat
 	lbmi	dodoexp_Istrat
 	lbeq	dodoexp_Istrat
 	s_setnoremove_behind	x		;don't remove behind the camera
-	s_set_objtobemother	y,x			;set mother to be Y
+
+	s_boss_steps	dodohead_step,.follow
+.follow
+	s_add_bossHP		x,al_hp								;add boss hp to the meter
+	s_keeprelto_player	x
+	s_add_playerz	x										;add player's Z position to the objects position to keep the distance
+	s_end_strat
+
+dodohead_step
+	s_set_objtobemother	y,x
 
 	lda	birdwait
 	lbne	.nfire3
@@ -3110,7 +3175,7 @@ dodohead_strat					;looping strat
 	lbpl	.nfire3p
 	ply
 	a8
-	s_jmp_notdelay		4,.nfire3	;every 16 frames
+	s_jmp_notbossdelay		4,.nfire3	;every 16 frames
 	s_set_objtobeplayer	y			;set player to be object of target
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0		;no change to rotation
@@ -3127,7 +3192,7 @@ dodohead_strat					;looping strat
 	sbc	al_worldz,x
 	cmp	#-300
 	bpl	.nfire3		;don't do eggs if not 300 units in front of player
-	s_jmp_notdelay		4,.nfire3	;every 16 frames
+	s_jmp_notbossdelay		4,.nfire3	;every 16 frames
 	s_make_obj	#egg,.nfire3
 	s_sprite_obj	y,#0
 	s_copy_pos	y,x
@@ -3139,9 +3204,6 @@ dodohead_strat					;looping strat
 .nfire3
 	a8
 
-	s_add_bossHP		x,al_hp								;add boss hp to the meter
-	s_keeprelto_player	x
-	s_add_playerz	x										;add player's Z position to the objects position to keep the distance
 	s_end_strat
 	
 	
@@ -3372,6 +3434,7 @@ rexlegL_strat						;basic looping strat for legs
 .resurrect2
 	s_set_alvar	W,x,al_shape,#rex_f_l3
 .noresurrect
+	s_keeprelto_player	x
 	s_add_playerz	x
 	s_end_strat
 	
@@ -3388,6 +3451,7 @@ rexlegR_strat						;basic looping strat for legs
 	s_set_alvar	W,x,al_shape,#rex_f_r3
 .noresurrect
 
+	s_keeprelto_player	x
 	s_add_playerz	x
 	s_end_strat
 
@@ -3632,6 +3696,15 @@ rexfire_istrat
 	s_set_alvar	B,x,al_sbyte2,#50
 
 .strat	s_start_strat
+	s_boss_steps	.firestep,.follow
+.follow
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_end_strat
+
+.firestep
+	lda	aldead
+	bne	.end
 	s_jmp_notalsflag	x,sflag1,.nodie
 
 	s_cmp_anim	x,#0
@@ -3651,7 +3724,7 @@ rexfire_istrat
 	s_beqdec_alvar	B,x,al_sbyte2,.knockitdown
 	s_add_anim	x,#1,#10,.nomore
 .nomore	s_add_alvar	B,x,al_ty,#-5
-.move	s_add_playerz	x
+.move
 
 	s_set_alvar	B,x,al_roty,#0
 	s_set_alvar	B,x,al_rotz,#0
@@ -3681,6 +3754,12 @@ rexfire_istrat
 restore_strat
 	s_start_strat
 	s_set_alsflag		x,nohitaffect
+	s_boss_steps	rexrestore_step,.follow
+.follow
+	s_jmp	rexrestorefollow
+
+rexrestore_step
+	s_jmp_alvareq	B,x,al_sbyte3,#1,.alreadyrestored
 	s_set_bossmaxHP	x,al_hp					;set the max hp
 	lda.w	al_hp,x
 	cmp	#60
@@ -3688,9 +3767,6 @@ restore_strat
 	clc
 	adc	#2
 	sta.w	al_hp,x
-	s_add_playerz	x
-	s_rotpos_allchildren	x		;rotate all children with main body
-	s_add_bossHP		x,al_hp		;update HP on hp bar
 	s_end_strat
 .donerestoring
 	s_set_alvar	B,x,al_sbyte3,#1
@@ -3699,12 +3775,19 @@ restore_strat
 	s_set_expstrat	x,rexexp_strat
 	s_set_collstrat	x,rexcol_strat
 	s_set_strat	x,rexcore_strat
+.alreadyrestored
 	s_end_strat
 
 ;---restore again---
 restoreagain_strat
 	s_start_strat
 	s_set_alsflag		x,nohitaffect
+	s_boss_steps	rexrestoreagain_step,.follow
+.follow
+	s_jmp	rexrestorefollow
+
+rexrestoreagain_step
+	s_jmp_alvareq	B,x,al_sbyte3,#2,.alreadyrestored
 	s_set_bossmaxHP	x,al_hp					;set the max hp
 	lda.w	al_hp,x
 	cmp	#50
@@ -3712,9 +3795,6 @@ restoreagain_strat
 	clc
 	adc	#2
 	sta.w	al_hp,x
-	s_add_playerz	x
-	s_rotpos_allchildren	x		;rotate all children with main body
-	s_add_bossHP		x,al_hp		;update HP on hp bar
 	s_end_strat
 .donerestoring
 	s_set_alvar	B,x,al_sbyte3,#2
@@ -3723,8 +3803,16 @@ restoreagain_strat
 	s_set_expstrat	x,rexexp_strat
 	s_set_collstrat	x,rexcol_strat
 	s_set_strat	x,rexcore_strat
+.alreadyrestored
 	s_end_strat
 	
+rexrestorefollow
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_rotpos_allchildren	x
+	s_add_bossHP	x,al_hp
+	s_end_strat
+
 ;-----------------BON FIAR-----------
 fire_flame
 	s_make_obj	#flame,.ng
@@ -3754,18 +3842,28 @@ flame_istrat
 	s_set_alvar	B,x,al_speed,#120
 	s_gen_3dvecs	x,al_roty,al_rotx,al_speed
 .strat	s_start_strat
-	s_make_obj	#flame,.ng
+	s_boss_steps	.advance,.follow
+.follow
+	s_cmp_alvar	B,x,al_sbyte1,#11
+	beq		.remove
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_end_strat
+.remove
+	s_remove_obj	x
+	s_end_strat
+
+.advance
+	s_cmp_alvar	B,x,al_sbyte1,#11
+	beq		.done
+	s_make_obj	#flame,.move
 	s_copy_pos	y,x
 	s_set_strat	y,.dummdumm_strat
 	s_set_alsflag	y,colldisable
-.ng
+.move
 	s_add_vecs2pos	x
-	s_cmp_alvar	B,x,al_sbyte1,#10
-	beq		.rem4
 	s_inc_alvar	B,x,al_sbyte1
-	s_add_playerz	x
-	s_end_strat
-.rem4	s_remove_obj	x
+.done
 	s_end_strat
 
 .dummdumm_strat
@@ -3775,14 +3873,15 @@ flame_istrat
 	s_set_colltype	x,ENEMYWEAP
 	s_set_coltab	x,#flame_c
 	s_sprite_obj	x,#0
-	s_cmp_alvar	B,x,al_sbyte1,#10
-	beq		.rem5
-	s_inc_alvar	B,x,al_sbyte1
+	lda	visualticks
+	clc
+	adc.w	al_sbyte1,x
+	cmp	#11
+	bcs	.remove
+	sta.w	al_sbyte1,x
+	s_keeprelto_player	x
 	s_add_playerz	x
 	s_end_strat
-.rem5	s_remove_obj	x
-	s_end_strat
-
 
 
 ;--------------PILLAR STUFF---------------
@@ -4654,6 +4753,7 @@ spawnships
 	s_copy_pos		y,x
 	s_set_alvar		W,y,al_worldx,#100
 	s_set_alvar		W,x,al_worldy,#-700
+	s_keeprelto_player	y
 	s_add_playerz	y
 	s_set_colltype		y,ENEMY2
 	s_set_colltype		y,ENEMYWEAP	
@@ -4666,6 +4766,7 @@ spawnships
 	s_copy_pos		y,x
 	s_set_alvar		W,y,al_worldx,#-100
 	s_set_alvar		W,x,al_worldy,#-700
+	s_keeprelto_player	y
 	s_add_playerz	y
 	s_set_colltype		y,ENEMY2
 	s_set_colltype		y,ENEMYWEAP	
@@ -4688,14 +4789,16 @@ bossship1_istrat
 
 bossship1_strat
 	s_start_strat
-
 	s_jmp_ifnotstate	x,0,.not0
-	s_set_alvar		B,x,al_roty,#-deg90
-	s_add_alvar		W,x,al_worldy,#20
-	s_decbne_alvar	B,x,al_sbyte1,.not0		;decrease sbyte1 by 1, and skip this next part until sbyte1 is 0
-	s_set_state		x,#1
-	s_set_alvar		B,x,al_sbyte1,#40		;set next state timer to 30
-	
+	s_boss_steps	bossship_descend,.follow
+.follow
+	s_jmp_alvarNE	B,x,al_sbyte1,#0,.anchor
+	s_set_strat	x,bossship3_Istrat
+.anchor
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_end_strat
+
 .not0
 	s_jmp_ifnotstate	x,1,.not1
 	s_set_state		x,0
@@ -4794,6 +4897,14 @@ bossship1_strat
 
 
 
+bossship_descend
+	s_jmp_alvarzero	B,x,al_sbyte1,.done
+	s_set_alvar	B,x,al_roty,#-deg90
+	s_add_alvar	W,x,al_worldy,#20
+	s_dec_alvar	B,x,al_sbyte1
+.done
+	s_end_strat
+
 bossship2_istrat
 	s_start_strat
 	s_set_alptrs	x,bossship2_strat,hitflash_Istrat,bsexplode_Istrat	;looping strat, collision strat, explosion strat
@@ -4807,14 +4918,16 @@ bossship2_istrat
 
 bossship2_strat
 	s_start_strat
-	
 	s_jmp_ifnotstate	x,0,.not0
-	s_set_alvar		B,x,al_roty,#-deg90
-	s_add_alvar		W,x,al_worldy,#20
-	s_decbne_alvar	B,x,al_sbyte1,.not0		;decrease sbyte1 by 1, and skip this next part until sbyte1 is 0
-	s_set_state		x,#1
-	s_set_alvar		B,x,al_sbyte1,#40		;set next state timer to 30
-	
+	s_boss_steps	bossship_descend,.follow
+.follow
+	s_jmp_alvarNE	B,x,al_sbyte1,#0,.anchor
+	s_set_strat	x,bossship4_Istrat
+.anchor
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_end_strat
+
 .not0
 	s_jmp_ifnotstate	x,1,.not1
 	s_set_state		x,0
@@ -4971,6 +5084,7 @@ ballboss_istrat			;set initial data for the boss (only runs once)
 	lda	gameframe
 	dec	a
 	sta	al_sbyte5,x
+	stz	al_sbyte6,x
 
 ballboss_strat
 	s_start_strat
@@ -4982,8 +5096,26 @@ ballboss_strat
 	beq	.hold
 .step
 	pha
+	lda.l	alx_stratstate,x
+	phx
+	a16
+	and	#$00ff
+	tax
+	a8
+	lda.l	ballboss_rates,x
+	plx
+	clc
+	adc	al_sbyte6,x
+	cmp	#64
+	bcc	.accumulate
+	sbc	#64
+	sta	al_sbyte6,x
 	inc	al_sbyte5,x
 	jsr	ballboss_step
+	bra	.next
+.accumulate
+	sta	al_sbyte6,x
+.next
 	pla
 	dec	a
 	bne	.step
@@ -4992,6 +5124,10 @@ ballboss_strat
 	s_keeprelto_player	x
 	s_add_playerz	x
 	s_end_strat
+
+; Movement steps per 64 ticks for the approach, animations and rolling attack.
+ballboss_rates
+	db	51,52,61,56,61,57,56
 
 ballboss_step
 	s_set_objtobeplayer	y			;player is y

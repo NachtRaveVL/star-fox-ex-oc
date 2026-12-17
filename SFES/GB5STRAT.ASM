@@ -7,6 +7,110 @@
 ;----------------------------------------------------
 
 
+; Use the observed stock approach cadence for each EX route.
+; Rates are approach steps per 64 gameplay ticks.
+formation_approach_init
+	stz	al_sbyte6,x
+	lda	whichroute
+	cmp	#4
+	beq	.route1
+	cmp	#5
+	beq	.route2
+	cmp	#6
+	beq	.route3
+	lda	#64
+	bra	.setrate
+.route1
+	lda	#42
+	bra	.setrate
+.route2
+	lda	#29
+	bra	.setrate
+.route3
+	lda	#33
+.setrate
+	sta	al_sbyte5,x
+	rts
+
+; Carry indicates that this reference tick advances the boss.
+boss_approach_tick
+	lda	al_sbyte5,x
+boss_rate_tick
+	clc
+	adc	al_sbyte6,x
+	cmp	#64
+	bcc	.save
+	sbc	#64
+.save
+	sta	al_sbyte6,x
+	rts
+
+
+starwolf_opening	equ	al_sword1
+starwolf_opening_rate	equ	al_sword1+1
+starwolf_clock	equ	al_sword2
+starwolf_combat_rate	equ	al_sword2+1
+
+; Combat steps per 64 reference ticks. The four ships share the route's
+; cadence, and the first fifty combat steps use the opening attack rate.
+starwolf_rates
+	db	32,35		; Route 1: opening, sustained
+	db	23,26		; Route 2
+	db	27,32		; Route 3
+
+starwolf_timing_init
+	stz	starwolf_opening,x
+	lda	visualframe
+	sta	starwolf_clock,x
+	lda	#64
+	sta	starwolf_combat_rate,x
+	lda	whichroute
+	sec
+	sbc	#4
+	cmp	#3
+	bcs	.done
+	asl	a
+	phx
+	a16
+	and	#$00ff
+	tax
+	lda.l	starwolf_rates,x
+	plx
+	a8
+	sta	starwolf_opening_rate,x
+	xba
+	sta	starwolf_combat_rate,x
+	lda	#50
+	sta	starwolf_opening,x
+.done
+	rts
+
+starwolf_tick
+	s_jmp_ifstate	x,0,boss_approach_tick
+	lda	starwolf_opening,x
+	beq	.sustained
+	lda	starwolf_opening_rate,x
+	bra	.advance
+.sustained
+	; The longer fireball sequence occurs only on Route 3.
+	s_jmp_ifnotstate	x,7,.normal
+	lda	#25
+	bra	.advance
+.normal
+	lda	starwolf_combat_rate,x
+.advance
+	jsr	boss_rate_tick
+	bcc	.hold
+	lda	starwolf_opening,x
+	beq	.clock
+	dec	starwolf_opening,x
+.clock
+	inc	starwolf_clock,x
+	lda	starwolf_clock,x
+	sta	bossstepframe
+.hold
+	rts
+
 starwolf_istrat
 	s_start_strat
 	stz	wolfdead
@@ -35,6 +139,8 @@ starwolf_istrat
 .done1
 	s_add_bossHP		x,al_hp		;update HP on hp bar
 	s_set_alvar		B,x,al_sbyte1,#90		;timer for state 0
+	jsr	formation_approach_init
+	jsr	starwolf_timing_init
 	s_set_alvar		B,x,al_roty,#deg180			;rotation foward facing
 	s_set_alvar		B,x,al_rotx,#0			;no rotation
 	s_set_alvar		B,x,al_rotz,#0			;no rotation
@@ -66,6 +172,10 @@ starwolf_istrat
 .done2
 	s_add_alvar		B,y,al_roty,#deg180
 	s_set_alvar		B,y,al_sbyte1,#90		;timer for state 0
+	s_copy_alvar2alvar	B,y,al_sbyte5,x,al_sbyte5
+	s_set_alvar	B,y,al_sbyte6,#0
+	s_copy_alvar2alvar	W,y,al_sword1,x,al_sword1
+	s_copy_alvar2alvar	W,y,al_sword2,x,al_sword2
 	s_set_colltype	y,ENEMY1				;collision type
 	s_set_colltype	y,ENEMY2				;collision type
 	s_set_colltype	y,ENEMYWEAP				;collsiion type
@@ -96,6 +206,10 @@ starwolf_istrat
 .done3
 	s_add_alvar		B,y,al_roty,#deg180
 	s_set_alvar		B,y,al_sbyte1,#90		;timer for state 0
+	s_copy_alvar2alvar	B,y,al_sbyte5,x,al_sbyte5
+	s_set_alvar	B,y,al_sbyte6,#0
+	s_copy_alvar2alvar	W,y,al_sword1,x,al_sword1
+	s_copy_alvar2alvar	W,y,al_sword2,x,al_sword2
 	s_set_colltype	y,ENEMY1				;collision type
 	s_set_colltype	y,ENEMY2				;collision type
 	s_set_colltype	y,ENEMYWEAP				;collsiion type
@@ -126,6 +240,10 @@ starwolf_istrat
 .done4
 	s_add_alvar		B,y,al_roty,#deg180
 	s_set_alvar		B,y,al_sbyte1,#90		;timer for state 0
+	s_copy_alvar2alvar	B,y,al_sbyte5,x,al_sbyte5
+	s_set_alvar	B,y,al_sbyte6,#0
+	s_copy_alvar2alvar	W,y,al_sword1,x,al_sword1
+	s_copy_alvar2alvar	W,y,al_sword2,x,al_sword2
 	s_set_colltype	y,ENEMY1				;collision type
 	s_set_colltype	y,ENEMY2				;collision type
 	s_set_colltype	y,ENEMYWEAP				;collsiion type
@@ -160,6 +278,10 @@ starwolf_strat				;Wolf
 	s_end_strat
 
 starwolf_step
+	jsr	starwolf_tick
+	bcs	.move
+	s_end_strat
+.move
 	s_set_objtobeplayer	y
 ;---------------------------------------		State 0 - move into starting position
 
@@ -434,6 +556,10 @@ starwolfteam1_strat			;leon
 	s_end_strat
 
 starwolfteam1_step
+	jsr	starwolf_tick
+	bcs	.move
+	s_end_strat
+.move
 	s_set_objtobeplayer	y
 ;---------------------------------------		State 0 - move into starting position
 	
@@ -677,6 +803,10 @@ starwolfteam2_strat			;pigma
 	s_end_strat
 
 starwolfteam2_step
+	jsr	starwolf_tick
+	bcs	.move
+	s_end_strat
+.move
 	s_set_objtobeplayer	y
 ;---------------------------------------		State 0 - move into starting position
 	
@@ -915,6 +1045,10 @@ starwolfteam3_strat			;andrew
 	s_end_strat
 
 starwolfteam3_step
+	jsr	starwolf_tick
+	bcs	.move
+	s_end_strat
+.move
 	s_set_objtobeplayer	y
 ;---------------------------------------		State 0 - move into starting position
 	
@@ -1425,6 +1559,7 @@ luigi_istrat
 .donehp
 	s_add_bossHP		x,al_hp		;update HP on hp bar
 	s_set_alvar		B,x,al_sbyte1,#90		;timer for state 0
+	jsr	formation_approach_init
 	s_set_alvar		B,x,al_roty,#deg180			;rotation foward facing
 	s_set_alvar		B,x,al_rotx,#0			;no rotation
 	s_set_alvar		B,x,al_rotz,#0			;no rotation
@@ -1456,6 +1591,8 @@ luigi_istrat
 .donehp1
 	s_set_alvar		B,y,al_roty,#deg180
 	s_set_alvar		B,y,al_sbyte1,#90		;timer for state 0
+	s_copy_alvar2alvar	B,y,al_sbyte5,x,al_sbyte5
+	s_set_alvar	B,y,al_sbyte6,#0
 	s_set_colltype	y,ENEMY1				;collision type
 	s_set_colltype	y,ENEMY2				;collision type
 	s_set_colltype	y,ENEMYWEAP				;collsiion type
@@ -1495,6 +1632,8 @@ luigi_step
 ;---------------------------------------		State 0 - move into starting position
 	
 	s_jmp_ifnotstate	x,0,.not0
+	jsr	boss_approach_tick
+	lbcc	.not0
 	s_jmp_zdistless		x,y,#1000,.noinc
 	s_sub_alvar			W,x,al_worldz,#30
 .noinc
@@ -1678,6 +1817,8 @@ mario_step
 ;---------------------------------------		State 0 - move into starting position
 	
 	s_jmp_ifnotstate		x,0,.not0
+	jsr	boss_approach_tick
+	lbcc	.not0
 	s_jmp_zdistless		x,y,#1000,.noinc
 	s_sub_alvar			W,x,al_worldz,#30
 .noinc
@@ -1958,18 +2099,28 @@ bonfiree_istrat
 	s_set_alvar	B,x,al_speed,#120
 	s_gen_3dvecs	x,al_roty,al_rotx,al_speed
 .strat	s_start_strat
-	s_make_obj	#fireball,.ng
+	s_boss_steps	.advance,.follow
+.follow
+	s_cmp_alvar	B,x,al_sbyte1,#11
+	beq		.remove
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_end_strat
+.remove
+	s_remove_obj	x
+	s_end_strat
+
+.advance
+	s_cmp_alvar	B,x,al_sbyte1,#11
+	beq		.done
+	s_make_obj	#fireball,.move
 	s_copy_pos	y,x
 	s_set_strat	y,.dummdumm_strat
 	s_set_alsflag	y,colldisable
-.ng
+.move
 	s_add_vecs2pos	x
-	s_cmp_alvar	B,x,al_sbyte1,#10
-	beq		.rem6
 	s_inc_alvar	B,x,al_sbyte1
-	s_add_playerz	x
-	s_end_strat
-.rem6	s_remove_obj	x
+.done
 	s_end_strat
 
 .dummdumm_strat
@@ -1979,12 +2130,14 @@ bonfiree_istrat
 	s_set_colltype	x,ENEMYWEAP
 	s_set_coltab	x,#bonfire_c
 	s_sprite_obj	x,#1
-	s_cmp_alvar	B,x,al_sbyte1,#10
-	beq		.rem7
-	s_inc_alvar	B,x,al_sbyte1
+	lda	visualticks
+	clc
+	adc.w	al_sbyte1,x
+	cmp	#11
+	bcs	.remove
+	sta.w	al_sbyte1,x
+	s_keeprelto_player	x
 	s_add_playerz	x
-	s_end_strat
-.rem7	s_remove_obj	x
 	s_end_strat
 
 
@@ -2017,18 +2170,28 @@ bonfireee_istrat
 	s_set_alvar	B,x,al_speed,#120
 	s_gen_3dvecs	x,al_roty,al_rotx,al_speed
 .strat	s_start_strat
-	s_make_obj	#firecomet,.ng
+	s_boss_steps	.advance,.follow
+.follow
+	s_cmp_alvar	B,x,al_sbyte1,#11
+	beq		.remove
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_end_strat
+.remove
+	s_remove_obj	x
+	s_end_strat
+
+.advance
+	s_cmp_alvar	B,x,al_sbyte1,#11
+	beq		.done
+	s_make_obj	#firecomet,.move
 	s_copy_pos	y,x
 	s_set_strat	y,.dummdumm_strat
 	s_set_alsflag	y,colldisable
-.ng
+.move
 	s_add_vecs2pos	x
-	s_cmp_alvar	B,x,al_sbyte1,#10
-	beq		.rem
 	s_inc_alvar	B,x,al_sbyte1
-	s_add_playerz	x
-	s_end_strat
-.rem	s_remove_obj	x
+.done
 	s_end_strat
 
 .dummdumm_strat
@@ -2038,15 +2201,15 @@ bonfireee_istrat
 	s_set_colltype	x,ENEMYWEAP
 ;	s_set_coltab	x,#firepit_c
 	s_sprite_obj	x,#0
-	s_cmp_alvar	B,x,al_sbyte1,#10
-	beq		.rem2
-	s_inc_alvar	B,x,al_sbyte1
+	lda	visualticks
+	clc
+	adc.w	al_sbyte1,x
+	cmp	#11
+	bcs	.remove
+	sta.w	al_sbyte1,x
+	s_keeprelto_player	x
 	s_add_playerz	x
 	s_end_strat
-.rem2	s_remove_obj	x
-	s_end_strat
-
-
 
 
 ;--------------------------------------------------
@@ -2054,6 +2217,14 @@ bonfireee_istrat
 ;----------------BLACK ROSE------------------------
 ;--------------------------------------------------
 ;--------------------------------------------------
+
+blackrose_clock	equ	al_sword2
+blackrose_repeat	equ	al_sword2+1
+
+; Steps per 64 reference ticks for the approach and each weapon phase.
+blackrose_rates
+	db	47,38,47,48,50,49,49	; opening
+	db	47,48,47,50,51,49,49	; repeat
 
 blackrose_istrat
 	s_start_strat
@@ -2075,6 +2246,10 @@ blackrose_istrat
 	s_set_alsflag	x,colldisable
 	s_clr_alsflag	x,collide
 	s_set_alvar		B,x,al_sbyte1,#90		;timer for state 0
+	stz	al_sbyte6,x
+	stz	blackrose_repeat,x
+	lda	visualframe
+	sta	blackrose_clock,x
 
 
 
@@ -2092,6 +2267,23 @@ blackrose_strat
 	s_end_strat
 
 blackrose_step
+	lda.l	alx_stratstate,x
+	clc
+	adc	blackrose_repeat,x
+	phx
+	a16
+	and	#$00ff
+	tax
+	a8
+	lda.l	blackrose_rates,x
+	plx
+	jsr	boss_rate_tick
+	bcs	.move
+	s_end_strat
+.move
+	inc	blackrose_clock,x
+	lda	blackrose_clock,x
+	sta	bossstepframe
 	s_set_objtobeplayer	y
 	s_copy_alvar2var	W,y,targetx2,al_worldz
 	a16
@@ -2259,6 +2451,7 @@ blackrose_step
 	sta	targety3
 	a8
 	s_set_state			x,#1						;timer done, next state
+	s_set_alvar	B,x,blackrose_repeat,#7
 .not6
 
 
@@ -2368,6 +2561,9 @@ panthermsg_istrat
 ;--------------------------------------------------
 ;--------------------------------------------------
 
+corncruiser_clock	equ	al_sword2
+corncruiser_repeat	equ	al_sword2+1
+
 corncruiser_istrat
 	s_start_strat
 	s_set_alptrs	x,corncruiser_strat,corncol_istrat,bexplode_istrat	;looping strat, collision strat, explosion strat
@@ -2390,6 +2586,10 @@ corncruiser_istrat
 	s_make_childobjrotpos	#corncruiselaser,#corncruiser,#40,#0,#0,#0,#0,#0,lasercore_istrat,ENEMY1			;make left wing
 	s_make_childobjrotpos	#corncruiselaser,#corncruiser,#-40,#0,#0,#0,#0,#0,lasercore_istrat,ENEMY1	
 	s_set_alvar		B,x,al_sbyte1,#90		;timer for state 0
+	stz	al_sbyte6,x
+	lda	visualframe
+	sta	corncruiser_clock,x
+	stz	corncruiser_repeat,x
 	s_init_anim		x,#0
 
 
@@ -2407,6 +2607,24 @@ corncruiser_strat
 	s_end_strat
 
 corncruiser_step
+	lda.l	alx_stratstate,x
+	clc
+	adc	corncruiser_repeat,x
+	phx
+	a16
+	and	#$00ff
+	tax
+	a8
+	lda.l	corncruiser_rates,x
+	plx
+	sta	al_sbyte5,x
+	jsr	boss_approach_tick
+	bcs	.move
+	s_end_strat
+.move
+	inc	corncruiser_clock,x
+	lda	corncruiser_clock,x	; carrier and turrets fire on the same clock
+	sta	bossstepframe
 	s_set_objtobeplayer	y
 	s_copy_alvar2var	W,y,targetx3,al_worldz
 	a16
@@ -2504,6 +2722,7 @@ corncruiser_step
 	s_decbne_alvar		B,x,al_sbyte1,.not5
 	s_next_state		x
 	s_set_alvar			B,x,al_sbyte1,#13
+	s_set_alvar	B,x,corncruiser_repeat,#10
 .not5
 ;-----------------------------------
 
@@ -2557,6 +2776,13 @@ corncruiser_step
 
 
 ;--------------------
+
+; Movement steps per 64 ticks, indexed by strategy state.
+; States 0 and 1–3 are the approach and laser sweeps. States 4–9 use
+; the hatch and bank animations, which run slower under the stock combat load.
+corncruiser_rates
+	db	35,41,37,38,36,29,39,49,62,48	; opening
+	db	35,35,34,38,36,29,31,39,54,47	; repeat
 
 corncol_istrat
 	s_start_strat
@@ -2627,7 +2853,7 @@ openlatch
 	s_clr_alsflag		x,nohitaffect
 	s_set_alsflag		x,collide
 	s_clr_alsflag	x,colldisable
-	s_jmp_notdelay	6,.nospawn
+	s_jmp_notbossdelay	6,.nospawn
 	jsr	spawnships2
 .nospawn
 	rts
@@ -2672,20 +2898,32 @@ lasercore2_istrat
 	s_clr_alsflag	x,colldisable
 .noopencol	
 
-	lda.w		al_sbyte2,y
+	lda.w	corncruiser_clock,y
+	pha
+; Fire when the carrier's clock crosses a volley boundary.
+	eor	al_sbyte3,x
+	IFEQ	PSYCHOTIC
+	and	#$e0
+	ELSEIF
+	and	#$f0
+	ENDC
+	beq	.follow
+	lda.w	al_sbyte2,y
 	cmp	#1
-	bne	.nofire3
+	bne	.follow
 	s_set_objtobeplayer	y
-	s_jmp_notdelay		5,.nofire3			
 ;	s_face_player		x,2,0
 	s_weapon_pos		#0,#0,#0	;no change to position
 	s_weapon_rot		#0,#0			;no change to rotation
-	s_weapon_rots2obj	y				;rotate towards player
+	s_weapon_rots2obj	y		;rotate towards player
 	s_fire_weapon		x,orb
-.nofire3
+.follow
+	pla
+	sta	al_sbyte3,x
 	s_setnoremove_behind	x	;don't remove behind camera
+	s_keeprelto_player	x
 	s_add_playerz	x			;add player's z position to objects
-	s_end_strat	
+	s_end_strat
 	
 	
 lasercoreexplode_istrat
@@ -2702,11 +2940,20 @@ lasercoreexplode_istrat
 	
 laserdrop_strat
 	s_start_strat
+	s_boss_steps	laserdrop_step,.follow
+.follow
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_jmp_ifstate	x,3,.explode
+	s_end_strat
+.explode
+	s_jmp	bigexplode_istrat
+
+laserdrop_step
 	s_jmp_ifnotstate	x,0,.not0								;state 0 or skip to .not0
 	s_jmp_alvarmore		W,x,al_worldy,#0,.newstate				;when it hits ground, jump to .newstate
 	s_add_alvar			W,x,al_worldy,#18						;otherwise, move down by 18 units
 	s_sub_alvar			W,x,al_worldz,#25
-	s_add_playerz		x										;keep movement going with player/enemy
 	s_end_strat													;done
 .newstate
 	s_next_state		x										;jump to next state (1)
@@ -2718,7 +2965,6 @@ laserdrop_strat
 	s_add_alvar			B,x,al_rotz,#15
 	s_sub_alvar			W,x,al_worldy,#10					;otherwise, move up by 10 units
 	s_sub_alvar			W,x,al_worldz,#25
-	s_add_playerz		x									;keep movement going
 	s_end_strat												;done
 .nextstate2
 	s_next_state		x									;jump to next state (2)
@@ -2730,12 +2976,10 @@ laserdrop_strat
 	s_add_alvar			B,x,al_rotz,#15
 	s_add_alvar			W,x,al_worldy,#5					;otherwise, add 10 units going downwards
 	s_sub_alvar			W,x,al_worldz,#25
-	s_add_playerz		x									;z movement
 .not2
 	s_end_strat
 .exp
-	s_jmp	bigexplode_istrat								;explode
-.noexp
+	s_next_state	x
 	s_end_strat
 	
 lasercol_istrat
@@ -2761,6 +3005,7 @@ spawnships2
 	s_add_alvar		W,y,al_worldy,#150
 	s_add_alvar		W,y,al_worldz,#600
 	s_set_alvar		W,y,al_roty,#deg180
+	s_keeprelto_player	y
 	s_add_playerz	y
 	s_set_colltype		y,ENEMY2
 	s_set_colltype		y,ENEMYWEAP	
@@ -2775,6 +3020,7 @@ spawnships2
 	s_add_alvar		W,y,al_worldy,#150
 	s_add_alvar		W,y,al_worldz,#600
 	s_set_alvar		W,y,al_roty,#deg180
+	s_keeprelto_player	y
 	s_add_playerz	y
 	s_set_colltype		y,ENEMY2
 	s_set_colltype		y,ENEMYWEAP	
@@ -2821,6 +3067,13 @@ bossship3_istrat
 	
 bossship3_strat
 	s_start_strat
+	s_boss_steps	bossship3_step,.follow
+.follow
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_end_strat
+
+bossship3_step
 
 	s_jmp_ifnotstate	x,0,.not0
 	s_add_alvar		W,x,al_worldy,#1
@@ -2834,7 +3087,7 @@ bossship3_strat
 	s_add_alvar		W,x,al_worldx,#5
 	s_sub_alvar		W,x,al_worldy,#2
 ;	s_face_player		x,2,0
-	s_jmp_notdelay	5,.nofire
+	s_jmp_notbossdelay	5,.nofire
 	s_set_objtobeplayer	y			;set player to be object of target
 	s_weapon_pos		#0,#0,#60	;no change to position
 	s_weapon_rot		#0,#0		;no change to rotation
@@ -2852,7 +3105,7 @@ bossship3_strat
 	s_sub_alvar		W,x,al_worldx,#2
 	s_sub_alvar		W,x,al_worldy,#5
 ;	s_face_player		x,2,0
-	s_jmp_notdelay	5,.nofire2
+	s_jmp_notbossdelay	5,.nofire2
 	s_set_objtobeplayer	y			;set player to be object of target
 	s_weapon_pos		#0,#0,#60	;no change to position
 	s_weapon_rot		#0,#0		;no change to rotation
@@ -2871,7 +3124,7 @@ bossship3_strat
 	s_add_alvar		W,x,al_worldx,#5
 	s_add_alvar		W,x,al_worldy,#5
 ;	s_face_player		x,2,0
-	s_jmp_notdelay	5,.nofire3
+	s_jmp_notbossdelay	5,.nofire3
 	s_set_objtobeplayer	y			;set player to be object of target
 	s_weapon_pos		#0,#0,#60	;no change to position
 	s_weapon_rot		#0,#0		;no change to rotation
@@ -2889,7 +3142,7 @@ bossship3_strat
 	s_achase_alvar		W,x,al_worldx,#100,3
 	s_achase_alvar		W,x,al_worldy,#-200,3
 ;	s_face_player		x,2,0
-	s_jmp_notdelay	5,.nofire4
+	s_jmp_notbossdelay	5,.nofire4
 	s_set_objtobeplayer	y			;set player to be object of target
 	s_weapon_pos		#0,#0,#60	;no change to position
 	s_weapon_rot		#0,#0		;no change to rotation
@@ -2906,7 +3159,6 @@ bossship3_strat
 	
 
 .not4
-	s_add_playerz	x
 	s_end_strat
 
 
@@ -2926,6 +3178,13 @@ bossship4_istrat
 
 bossship4_strat
 	s_start_strat
+	s_boss_steps	bossship4_step,.follow
+.follow
+	s_keeprelto_player	x
+	s_add_playerz	x
+	s_end_strat
+
+bossship4_step
 	
 	s_jmp_ifnotstate	x,0,.not0
 	s_add_alvar		W,x,al_worldy,#1
@@ -2939,7 +3198,7 @@ bossship4_strat
 	s_sub_alvar		W,x,al_worldx,#5
 	s_sub_alvar		W,x,al_worldy,#2
 ;	s_face_player		x,2,0
-	s_jmp_notdelay	5,.nofire
+	s_jmp_notbossdelay	5,.nofire
 	s_set_objtobeplayer	y			;set player to be object of target
 	s_weapon_pos		#0,#0,#60	;no change to position
 	s_weapon_rot		#0,#0		;no change to rotation
@@ -2957,7 +3216,7 @@ bossship4_strat
 	s_add_alvar		W,x,al_worldx,#2
 	s_sub_alvar		W,x,al_worldy,#5
 ;	s_face_player		x,2,0
-	s_jmp_notdelay	5,.nofire2
+	s_jmp_notbossdelay	5,.nofire2
 	s_set_objtobeplayer	y			;set player to be object of target
 	s_weapon_pos		#0,#0,#60	;no change to position
 	s_weapon_rot		#0,#0		;no change to rotation
@@ -2976,7 +3235,7 @@ bossship4_strat
 	s_sub_alvar		W,x,al_worldx,#5
 	s_add_alvar		W,x,al_worldy,#5
 ;	s_face_player		x,2,0
-	s_jmp_notdelay	5,.nofire3
+	s_jmp_notbossdelay	5,.nofire3
 	s_set_objtobeplayer	y			;set player to be object of target
 	s_weapon_pos		#0,#0,#60	;no change to position
 	s_weapon_rot		#0,#0		;no change to rotation
@@ -2994,7 +3253,7 @@ bossship4_strat
 	s_achase_alvar		W,x,al_worldx,#-100,3
 	s_achase_alvar		W,x,al_worldy,#-200,3
 ;	s_face_player		x,2,0
-	s_jmp_notdelay	5,.nofire4
+	s_jmp_notbossdelay	5,.nofire4
 	s_set_objtobeplayer	y			;set player to be object of target
 	s_weapon_pos		#0,#0,#60	;no change to position
 	s_weapon_rot		#0,#0		;no change to rotation
@@ -3010,7 +3269,6 @@ bossship4_strat
 	s_set_state		x,0
 
 .not4
-	s_add_playerz	x
 	
 	s_end_strat
 
@@ -3308,11 +3566,11 @@ yoshiattak
 	s_jmp_alvareq	B,x,al_sbyte6,#3,.0
 	s_jmp_alvarne	B,x,al_sbyte6,#0,.no0			;green yoshi
 .0
-	s_jmp_notdelay		1,.noe
+	s_jmp_notbossdelay		1,.noe
 	lda	eggcount
 	bne	.doegg
 .noe
-	s_jmp_notdelay		5,.nofire6		
+	s_jmp_notbossdelay		5,.nofire6
 	a8
 	lda	#6
 	sta	eggcount
@@ -3333,13 +3591,13 @@ yoshiattak
 	s_jmp_alvareq	B,x,al_sbyte6,#4,.1
 	s_jmp_Alvarne	B,x,al_sbyte6,#1,.no1		;red yoshi
 .1
-	s_jmp_notdelay		4,.no1
+	s_jmp_notbossdelay		4,.no1
 	jsr	fire_bonfireee
 .no1
 	
 ;--------	
 	s_jmp_Alvarne	B,x,al_sbyte6,#2,.no2		;blue yoshi
-	s_jmp_notdelay	4,.noheal					;heal yoshi stuff
+	s_jmp_notbossdelay	4,.noheal					;heal yoshi stuff
 	lda.l	al_hp,x
 	cmp	#120
 	bpl	.noheal
@@ -3350,7 +3608,7 @@ yoshiattak
 
 .noheal
 	s_jmp_varNE		B,yoshivar1,#0,.nospincycle
-	s_jmp_notdelay		6,.nospincycle
+	s_jmp_notbossdelay		6,.nospincycle
 	s_set_var			B,yoshivar1,#1
 	s_set_var			B,yoshivar2,#40
 .no2
@@ -3358,7 +3616,7 @@ yoshiattak
 	jsr				spincycleyoshi		;always run to center yoshi after the spin
 	s_jmp_Alvarne	B,x,al_sbyte6,#5,.end		;blue yoshi
 
-	s_jmp_notdelay		2,.end
+	s_jmp_notbossdelay		2,.end
 	jsr	fire_bonfireee
 
 
@@ -3372,7 +3630,7 @@ yoshiattak
 	;1 - red
 	;2 - blue
 yoshicolorchange
-	s_jmp_notdelay		7,.nochange
+	s_jmp_notbossdelay		7,.nochange
 	s_jmp_alvareq		B,x,al_sbyte6,#0,.changeto1
 	s_jmp_alvareq		B,x,al_sbyte6,#1,.changeto2
 	s_jmp_alvarmoreEQ	B,x,al_sbyte6,#3,.nochange

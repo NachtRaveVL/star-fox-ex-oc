@@ -7257,8 +7257,12 @@ s_boss_steps	MACRO	step,done
 	bne	.step\@
 	ENDM
 
-s_jmp_notbossdelay	MACRO	delay,label
+s_jmp_notbossdelay	MACRO	delay,label,[offset]
 	lda	bossstepframe
+	IFEQ	NARG-3
+	clc
+	adc	\3
+	ENDC
 	IFEQ	PSYCHOTIC
 	and	#(1<<\1)-1
 	ELSEIF
