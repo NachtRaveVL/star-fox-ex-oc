@@ -1079,6 +1079,7 @@ viewsteplimit	equ	5*2
 	alc	flightzscaled,1		; The player's normal flight ran this update.
 
 	; The map consumes the regular flight interval after the player moves.
+	alc	mapforwardscale,1	; Forward velocity in 256ths, or 0 for full speed.
 	alc	mapflightdelta,2
 	alc	mapflightstep,2
 	alc	mapflightticks,1

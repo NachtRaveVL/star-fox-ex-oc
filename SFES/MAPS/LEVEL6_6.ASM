@@ -11,6 +11,7 @@ level6_6
 	initlevel	6_6,mscramwipe_circle
 
 	setrestart
+	setvar.n	mapforwardscale,124	; Stock approach pace.
 	start_65816
 	a8
 	lda	colortrip
@@ -215,6 +216,7 @@ level6_6
 	IFNE	MSU1
 	mapmsuplay	boss5_5a,repeat
 	ENDC
+	setvar.n	mapforwardscale,0
 	mapobj	1000,0000,-0200,3200,wolfen64boss,starwolf_Istrat
 	mapwaitboss
 	markboss	boss66

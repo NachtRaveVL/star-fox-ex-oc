@@ -159,6 +159,7 @@ initgame_l
 	lda	gameframe
 	sta	visualframe
 	stz	flightzscaled
+	stz	mapforwardscale
 	stz	mousechordtime
 ;	lda	#1
 ;	sta	shieldon

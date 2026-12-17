@@ -24,6 +24,7 @@ level5_3
 	end_65816
 
 	setrestart
+	setvar.n	mapforwardscale,176	; Stock approach pace.
 
 	setvar.n	fadepalrb2,33
 	mapwait	1200
@@ -286,6 +287,7 @@ level5_3
 	IFNE	MSU1
 	mapmsuplay	boss5_3,repeat
 	ENDC
+	setvar.n	mapforwardscale,0
 	mapobj	1000,0000,-0200,5200,ninja_0,ballboss_Istrat
 	mapwaitboss
 	markboss	boss53

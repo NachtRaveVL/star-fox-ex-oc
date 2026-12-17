@@ -632,12 +632,20 @@ framevelocitydelta
 	nega
 	rts
 
-; Advance normal flight using the elapsed video ticks. Keep the native
-; Z velocity for the camera chase and any actors that read the ship's speed.
+; Advance normal flight using the elapsed video ticks. Keep the effective
+; Z velocity for the camera chase and actors that read the ship's speed.
 	shorta
 	longi
 advanceflight_l
 	jsl	framescalevecs
+	lda	mapforwardscale
+	beq	.unscaled
+	lda	gameflags2
+	bit	#gf2_ingame
+	beq	.unscaled
+	lda	mapforwardscale
+	jsr	scale_map_forward
+.unscaled
 	lda	#1
 	sta	flightzscaled
 	lda	stratframeticks
@@ -677,6 +685,35 @@ advanceflight_l
 	sta	mapflightdelta
 	a8
 	jml	addalvecs_l
+
+
+; Scale forward flight before the player, camera and map consume it.
+; Scripted moves and reverse or out-of-range velocities keep their own steps.
+scale_map_forward
+	php
+	sei
+	sta.l	wrmpya
+	a16
+	lda	al_vz,x
+	cmp	#$0100
+	bcs	.done
+	a8
+	sta.l	wrmpyb
+	nop
+	nop
+	nop
+	nop
+	a16
+	lda.l	rdmpylr
+	clc
+	adc	#128
+	and	#$ff00
+	xba
+	sta	al_vz,x
+.done
+	plp
+	shorta
+	rts
 
 
 ; The camera travels on the same clock after normal flight. Scripted

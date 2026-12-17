@@ -25,6 +25,7 @@ level7_2
 	end_65816
 
 	setrestart
+	setvar.n	mapforwardscale,181	; Stock approach pace.
 
 ;	mapgoto	bossboss
 ;first half	
@@ -299,6 +300,7 @@ bossboss
 	mapwait	2500
 	mapwait	2500
 	mapwait	2500
+	setvar.n	mapforwardscale,0
 	mapobj	1000,0000,-0200,3200,corncruiser,corncruiser_istrat
 	mapwaitboss
 	markboss	boss72
