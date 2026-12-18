@@ -98,6 +98,7 @@ level5_1
 	mapwait	500
 
 	setrestart
+	setvar.n	mapforwardscale,154	; Stock Corneria ground pace.
 	
 	mapwait	1000
 	
@@ -394,6 +395,7 @@ labelitforthewin
 ;	end_65816
 ;	mapwait	1000
 
+	setvar.n	mapforwardscale,0
 	mapplayermode	inspace	
 	
 	mapwait	2000

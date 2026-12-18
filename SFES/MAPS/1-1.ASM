@@ -1,6 +1,7 @@
 ;1-1-1;
 	ifeq	0
 	setrestart
+	setvar.n	mapforwardscale,147	; Stock approach pace.
 
 ;***********************************************************************
 	pathobj	1000,3000,0000,1000,nullshape,e_gate,10,10

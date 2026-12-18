@@ -321,6 +321,7 @@ map1_1b
 
 
 ; boss 7 test
+	setvar.n	mapforwardscale,0
 	mapobj	0000,0000,-70<<boss7_scale,-200,boss_7_1,boss7_Istrat
 	mapwait	1000
 	mapwaitboss

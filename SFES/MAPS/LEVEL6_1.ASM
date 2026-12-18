@@ -106,6 +106,7 @@ level6_1
 	mapwait	500
 
 	setrestart
+	setvar.n	mapforwardscale,143	; Stock Corneria ground pace.
 	
 	pathobj	0800,0200,-120,3000,r_but_2,flip_board,10,10
 	mapwait	300
@@ -360,6 +361,7 @@ level6_1
 	end_65816
 	mapwait	1000
 
+	setvar.n	mapforwardscale,0
 	mapplayermode	inspace	
 
 	mapwait	2000

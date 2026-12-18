@@ -1,5 +1,6 @@
 ; SPACE
 map3_2
+	setvar.n	mapforwardscale,193	; Stock approach pace.
 	mapwait		1000
 	start_65816
 	lda	bgmspeed
@@ -262,6 +263,7 @@ map3_2
 	IFNE	MSU1
 	mapmsuplay	boss1_2,repeat
 	ENDC
+	setvar.n	mapforwardscale,0
 	incmap	webmonster
 	mapwaitboss
 	markboss	boss32

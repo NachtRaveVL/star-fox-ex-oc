@@ -33,6 +33,7 @@ level6_2
 	mapwait	300
 
 	setrestart
+	setvar.n	mapforwardscale,144	; Stock approach pace.
 
 	mapwait	200
 
@@ -184,6 +185,7 @@ bossparentlabel
 	IFNE	MSU1
 	mapmsuplay	boss6_2,repeat
 	ENDC
+	setvar.n	mapforwardscale,0
 	mapobj	0000,0000,-80,2000,luigihsbw,flingboss_istrat
 ;	mapobj	0000,0000,-80,2000,luigiht,flingboss_istrat
 	mapwaitboss

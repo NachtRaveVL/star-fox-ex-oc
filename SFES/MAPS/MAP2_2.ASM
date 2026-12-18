@@ -1,4 +1,5 @@
 map2_2
+	setvar.n	mapforwardscale,175	; Stock approach pace.
 	mapif	chkeasteregg2,.nothx
 	start_65816
 	lda	superspeeddelay
@@ -363,6 +364,7 @@ speed	=	30
 	ENDC
 
 ; barricader
+	setvar.n	mapforwardscale,0
 	mapobj	0000,0000,Space_viewCY+1000,1500,boss_1_2,boss1_Istrat
 	mapwaitboss
 ;	markboss	boss22

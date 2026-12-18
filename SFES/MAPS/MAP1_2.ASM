@@ -2,6 +2,7 @@
 ;				52 specials
 
 map1_2
+	setvar.n	mapforwardscale,213	; Stock approach pace.
 
 	mapwait		1000
 	start_65816
@@ -296,6 +297,7 @@ map12boss
 	ENDC
 ;---------------
 ; barricader boss
+	setvar.n	mapforwardscale,0
 	mapobj	0000,0000,Space_viewCY+1000,1500,boss_1_2,boss1_Istrat
 	mapwait	1000
 	mapwaitboss

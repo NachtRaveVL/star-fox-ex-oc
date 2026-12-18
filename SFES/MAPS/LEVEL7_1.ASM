@@ -90,6 +90,7 @@ level7_1
 	mapwait	500
 
 	setrestart
+	setvar.n	mapforwardscale,140	; Stock Corneria ground pace.
 	
 	mapwait	1000
 	mapwait	1000
@@ -345,6 +346,7 @@ level7_1
 	end_65816
 	mapwait	1000
 	
+	setvar.n	mapforwardscale,0
 	mapplayermode	inspace	
 	mapwait	2000
 	mapmsgx2	90

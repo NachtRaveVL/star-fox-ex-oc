@@ -24,6 +24,7 @@ map3_1b
 ;----------------------------------------
 
 ; boss A test
+	setvar.n	mapforwardscale,0
 	mapif	chkeasteregg2,.hello40
 	mapobj	0000,0000,-1000,4000,boss_b_1,bossBrob_Istrat
 	mapgoto	.hello50

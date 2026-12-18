@@ -16,6 +16,7 @@ map2_1b
 	IFNE	MSU1
 	mapmsuplay	boss1_1,repeat
 	ENDC
+	setvar.n	mapforwardscale,0
 	mapif	chkeasteregg2,.hello20
 	mapobj	0000,3000,0000,375<<bossa_scale,boss_A_2,bossA_Istrat
 	mapgoto	.hello30
