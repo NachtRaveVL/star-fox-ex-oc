@@ -113,6 +113,7 @@
 	global	setobjtobechildyx_srou
 	global	sr_keeprelto_playerX
 	global	sr_keeprelto_playerY
+	global	sr_addrelativeplayerzx
 	global	sr_zero_vecsX
 	global	sr_zero_vecsY
 	global	clearrealobjmap_l

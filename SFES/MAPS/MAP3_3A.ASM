@@ -1,4 +1,5 @@
 map3_3a
+	setvar.n	mapforwardscale,171	; Stock approach pace.
 	mapif	chkeasteregg2,.nothx
 	start_65816
 	lda	superspeeddelay
@@ -72,12 +73,14 @@ map3_3a
 	mapobj	1000,0200,0000,2500,stalk,tree1_istrat
 	mapobj	1000,0000,0000,2500,stalk,tree1_istrat
 	mapif	chkeasteregg1,.finn
+	setvar.n	mapforwardscale,0
 	mapobj	0000,-100,0000,4000,androsscube,boss2_Istrat
 	mapwaitboss
 	setbg	3_3a
 	initbg
 	setrestart
 .finn
+	setvar.n	mapforwardscale,171
 	mapobj	0400,-300,0000,4000,flower_2,hard180yr_Istrat
 	mapobj	0900,100,0000,4000,flower_1,hard180yr_Istrat
 	mapobj	1000,-800,0000,4000,flower_1,hard180yr_Istrat
@@ -239,6 +242,7 @@ map3_3a
 .nofun2
 	mapfadetoground
 .fun2
+	setvar.n	mapforwardscale,171
 	mapwait	0500
 ;	mapplayermode	onplanet
 	mapwait	4000
@@ -291,6 +295,7 @@ map3_3a
 	IFNE	MSU1
 	mapmsuplay	boss3_3,repeat
 	ENDC
+	setvar.n	mapforwardscale,0
 	mapobj	0000,-100,0000,4000,boss_d_1,chicken_istrat
 	setalvar	roty,deg180
 	mapwaitboss

@@ -26,6 +26,7 @@ level5_2
 	mapwait	1000
 
 	setrestart
+	setvar.n	mapforwardscale,160	; Stock pace on the ground.
 	
 	mapwait	3000
 	
@@ -142,6 +143,7 @@ level5_2
 	mapobj	1000,00,2340,6000-64,door_l,lastb4_Istrat
 
 
+	setvar.n	mapforwardscale,0
 	mapplayermode	intoLB1
 .wait
 	mapif	chkstratdone1,.cont
@@ -151,6 +153,7 @@ level5_2
 	mapwait	200
 	setbg	5_2z
 	initbg
+	setvar.n	mapforwardscale,184	; Stock pace through the first tunnel.
 
 	mapwait	1000
 	mapobj		0000,0000,0000,3000,warker_3,warker3_Istrat
@@ -184,6 +187,7 @@ level5_2
 	mapwait		2500
 	mapwait		2500
 
+	setvar.n	mapforwardscale,0
 	mapobj		2000,000,000,3000,boss_d_a,gekmidboss_istrat
 	mapwait	1000
 .loop

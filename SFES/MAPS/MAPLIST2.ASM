@@ -58,4 +58,5 @@ intromap	incmap	intro
 
 titlemap	incmap	title
 
-
+; Keep bank 9 within its limit with MSU-1 enabled.
+	INCMAP	level6_5

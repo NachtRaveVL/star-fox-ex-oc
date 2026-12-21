@@ -1,4 +1,5 @@
 map2_5
+	setvar.n	mapforwardscale,243
 	mapwait		600
 	start_65816
 	lda	bgmspeed
@@ -197,6 +198,7 @@ map2_5
 	IFNE	MSU1
 	mapmsuplay	boss1_5c,repeat
 	ENDC
+	setvar.n	mapforwardscale,0
 	incmap	castanet
 	mapwaitboss
 	markboss	boss25

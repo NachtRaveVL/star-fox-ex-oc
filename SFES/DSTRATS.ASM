@@ -7677,7 +7677,7 @@ airship_istrat
 .move2
 	s_jsr		.position
 .move
-	s_add_playerz	x
+	jsl	sr_addrelativeplayerzx
 .end	s_end_strat
 
 ;--------------------------------------------------------------------

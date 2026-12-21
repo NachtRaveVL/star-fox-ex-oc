@@ -1,4 +1,5 @@
 map2_4
+	setvar.n	mapforwardscale,184	; Stock approach pace.
 	mapif	chkeasteregg2,.nothx
 	start_65816
 	lda	superspeeddelay
@@ -191,6 +192,7 @@ map2_4
 	mapmsuplay	boss1_2,repeat
 	ENDC
 
+	setvar.n	mapforwardscale,0
 	mapjsr	armsmap
 	mapwaitboss
 	mapif	chkeasteregg2,.hello

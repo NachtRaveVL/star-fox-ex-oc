@@ -178,6 +178,7 @@ map3_7a
 	mapwait	2000
 ;-------------
 .finn
+	setvar.n	mapforwardscale,212
 
 	mapobj	0000,0200,-0125,2000,r_bu_7,hard180YR_Istrat
 	mapobj	0400,-200,-0125,2000,r_bu_7,hard180YR_Istrat
@@ -191,6 +192,7 @@ map3_7a
 
 	setrestart	restart3_7
 cont3_7
+	setvar.n	mapforwardscale,212
 
 	mapobj	0000,0300,0,3000,bu_0,hard180YR_Istrat
 	mapobj	0200,-300,0,3000,bu_0,hard180YR_Istrat
@@ -578,6 +580,7 @@ cont3_7
 	IFNE	MSU1
 	mapmsuplay	boss1_5b,repeat
 	ENDC
+	setvar.n	mapforwardscale,0
 	incmap	transformer
 	maprts
 

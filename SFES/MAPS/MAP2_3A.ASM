@@ -1,4 +1,5 @@
 map2_3a
+	setvar.n	mapforwardscale,150	; Stock pace in the fog.
 
 ;2-3-1
 	mapif	chkeasteregg2,.nothx
@@ -54,6 +55,7 @@ map2_3a
 	mapobj	0500,-200,0000,2000,hou_5,houdai5f_istrat  ;       H           ; 
 
 	mapif	chkeasteregg1,.finn
+	setvar.n	mapforwardscale,0
 	mapobj	0000,-100,0000,4000,boss_d_1,chicken_istrat
 	mapwaitboss
 	setbg	2_3a
@@ -76,6 +78,7 @@ map2_3a
 	end_65816
 	mapwait	4000
 .finn
+	setvar.n	mapforwardscale,150
 
 	mapobj	0000,-700,0000,2000,bro_0,rockhard_istrat ; S       |  L      ;
 ;	mapobj	0000,0150,0000,2000,bro_5,rockhard_istrat ;annoying
@@ -178,6 +181,7 @@ map2_3a
 .fogout
 	end_65816
 .fogoutforreal
+	setvar.n	mapforwardscale,163	; Stock pace after the fog.
 	SETVAR.N	FADEPAL,33
 	setvar	palfrom,0
 	setvar	palto,0
@@ -349,6 +353,7 @@ kichi2_pos	=	kichi2_pos+kichi2_len
 ;	mapobj	0000,0000,0000,kichi2_pos,kichi_3,kichi2_istrat
 kichi2_pos	=	kichi2_pos+kichi2_len/2
 	mapobj	0000,0000,0000,kichi2_pos,k_door,kdoor2_istrat
+	setvar.n	mapforwardscale,0
 	mapobj	kichi2_pos-kichi2_len-kichi2_len/2-medpspeed*20,0000,0000,bigbasez,kichi_0,massivebase_istrat
 	setbgm	$f1	; fade out music
 	IFNE	MSU1

@@ -3654,6 +3654,16 @@ sr_keeprelto_playerY
 	rtl
 
 
+; Follow the actual player displacement without adding camera velocity.
+sr_addrelativeplayerzx
+	jsr	relativeplayerz
+	longa
+	clc
+	adc	al_worldz,x
+	sta	al_worldz,x
+	a8
+	rtl
+
 ; In play, lastzchange contains the distance actually covered over the
 ; strategy interval. The stage displays still use their nominal motion.
 relativeplayerz

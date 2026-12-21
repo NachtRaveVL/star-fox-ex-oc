@@ -110,7 +110,7 @@ bossFC_strat
 
 	s_add_vecs2pos	x
 .cont
-	s_add_playerZ	x
+	jsl	sr_addrelativeplayerzx
 	s_end_strat
 
 ;-----------------------------------------------------------------------------
@@ -216,7 +216,7 @@ bossFC2_cont3
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
 	s_set_alvar		W,x,al_vx,#0
 	s_add_vecs2pos		x
-	s_add_playerZ		x
+	jsl	sr_addrelativeplayerzx
 	s_end_strat
 	
 bossFCsmoke_srou

@@ -1725,6 +1725,7 @@ spacebar3_strat
 colony0_Istrat
 	s_start_strat	
 	s_set_strat	x,colony0_strat
+	s_set_alvar	W,x,al_sword1,pviewposz
 	s_set_aldata	x,#10,#10
 	s_and_var		B,gameflags,#~gf_stratdone1
 	s_set_colltype		x,enemy1
@@ -1736,7 +1737,8 @@ colony0_strat
 	s_set_objtobeplayer	y
 
 	s_jmp_alsflag		x,sflag1,.nthere
-	s_jmp_Zdistmore		x,y,#200<<2,.nclose	; 70<<2
+	s_jmp_alsflag		x,sflag2,.center_ship
+	s_jmp_Zdistmore		x,y,#900,.nclose
 	s_set_alsflag		x,colldisable
 
 	s_jmp_varAND	B,pshipflags2,#psf2_playerHP0,colony0_cont
@@ -1744,6 +1746,23 @@ colony0_strat
 
 ;------------------------------------------------
 	s_or_var		B,pstratflags,#pstf_inseq
+	s_playerctrl		off
+
+.center_ship
+	; Keep centering while the cockpit view returns to normal.
+	lda	visualticks
+	beq	.centered
+.center
+	pha
+	s_achase_alvar		W,y,al_worldx,#0,4
+	s_achase_alvar		W,y,al_worldy,viewcy,4
+	pla
+	dec	a
+	bne	.center
+.centered
+	s_jmp_alsflag		x,sflag2,.finishing
+	s_jmp_Zdistmore		x,y,#600,.nthere
+	s_jmp_outXYdistrng	x,y,#0,#64,.nthere
 	lda	superspeeddelay
 	cmp	#ktest
 	bne	.nin
@@ -1754,17 +1773,15 @@ colony0_strat
 	sta		splayerflymode
 	lda	#0
 	sta	hudrot+1	; OFF
-	jsl	changeviewmode_l
-
 	phx
+	jsl	changeviewmode_l
 	plx
 .nin
-;------------------------------------------------
-
-	s_playerctrl		off
-	s_achase_alvar		W,y,al_worldx,#0,4
-	s_achase_alvar		W,y,al_worldy,viewcy,4
+	s_set_alsflag		x,sflag2
+.finishing
+	s_jmp_varEQ	B,splayerflymode,#spfm_tonorm,.nthere
 	s_jmp_objinfront	x,y,.nthere
+	s_jmp_outXYdistrng	x,y,#0,#64,.nthere
 	s_or_var		B,gameflags,#gf_stratdone1
 	s_set_alsflag		x,sflag1
 	s_brl			.nthere
@@ -1784,8 +1801,25 @@ colony0_strat
 
 
 colony0_cont
-	s_add_alvar	W,x,al_worldz,#-20	
-	s_add_playerZ	x
+	; Both entrance halves track the camera's actual Z movement.
+	lda	visualticks
+	beq	.track
+	sta	al_sbyte1,x
+.approach
+	s_sub_alvar	W,x,al_worldz,#14	; Stock approach pace at the reference tick rate.
+	dec	al_sbyte1,x
+	bne	.approach
+.track
+	a16
+	lda	pviewposz
+	sec
+	sbc	al_sword1,x
+	clc
+	adc	al_worldz,x
+	sta	al_worldz,x
+	lda	pviewposz
+	sta	al_sword1,x
+	a8
 	s_end_strat
 
 
@@ -1793,6 +1827,7 @@ colony0_cont
 colony1_Istrat
 	s_start_strat	
 	s_set_strat	x,colony1_strat
+	s_set_alvar	W,x,al_sword1,pviewposz
 	s_set_alsflag	x,colldisable
 	s_set_altype	x,gnd
 colony1_strat

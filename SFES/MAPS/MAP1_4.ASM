@@ -1,4 +1,5 @@
 map1_4
+	setvar.n	mapforwardscale,162	; Stock approach pace.
 	start_65816
 	a8
 	lda	colortrip
@@ -282,6 +283,7 @@ map1_4
 	IFNE	MSU1
 	mapmsuplay	boss1_4,repeat
 	ENDC
+	setvar.n	mapforwardscale,0
 	mapobj	0000,2000,-600,1000,boss_h_0,bossh_istrat
 	mapwaitboss
 	mapif	chkeasteregg2,.hello

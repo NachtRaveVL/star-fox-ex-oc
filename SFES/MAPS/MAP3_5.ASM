@@ -22,6 +22,7 @@ high	=	-2000
 	initbg
 	setrestart
 .finn2
+	setvar.n	mapforwardscale,210
 	mapwait	500
 	start_65816
 	lda	bgmspeed
@@ -375,6 +376,7 @@ high	=	-2000
 	IFNE	MSU1
 	mapmsuplay	boss3_5,repeat
 	ENDC
+	setvar.n	mapforwardscale,0
 	mapobj	0000,0000,0<<boss2_scale,4000,boss_2_2,boss2_Istrat
 	mapwaitboss
 	mapobj	0000,1000,0000,5000,RO_6,hard180yr_ISTRAT   ;

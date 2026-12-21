@@ -14,7 +14,6 @@ incmap	MACRO
 	INCMAP	level6_2
 	INCMAP	level6_3
 	INCMAP	level6_4
-	INCMAP	level6_5
 	
 	INCMAP	level2_1
 	INCMAP	level2_2

@@ -13,6 +13,7 @@ level6_5
 	mapwait	500
 	
 	setrestart
+	setvar.n	mapforwardscale,176	; Stock approach pace.
 	start_65816
 	a8
 	lda	colortrip
@@ -184,6 +185,7 @@ level6_5
 	mapwait	1500
 
 	pathobj	1200,0,-1300,3500,nullshape,dhoverboss,10,10
+	setvar.n	mapforwardscale,0
 	mapobj	0000,0000,-700,600,hoverboss,hoverboss_istrat
 	mapwaitboss
 	markboss	boss65

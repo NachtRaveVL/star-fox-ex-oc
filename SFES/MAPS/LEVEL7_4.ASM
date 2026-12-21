@@ -24,6 +24,7 @@ level7_4
 	end_65816
 
 	setrestart
+	setvar.n	mapforwardscale,133	; Stock approach pace.
 	
 	mapwait	1000
 ;part 1
@@ -180,6 +181,7 @@ level7_4
 	mapmsuplay	boss7_4,repeat
 	ENDC
 
+	setvar.n	mapforwardscale,0
 	mapobj	0000,0000,-100,600,pointyanim,skyboss_istrat
 	mapwaitboss
 	markboss	boss74

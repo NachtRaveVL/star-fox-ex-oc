@@ -6,6 +6,7 @@ map3_4b
 	setbgm	34
 .finn
 	setrestart
+	setvar.n	mapforwardscale,205
 
 	mapwait	500
 	start_65816
@@ -596,6 +597,7 @@ speed	=	30
 	mapmsuplay	dangerous,repeat
 	ENDC
 
+	setvar.n	mapforwardscale,0
 	mapobj	0000,0000,space_viewCY,4000,colony_0,colony0_Istrat
 	setvarobj	mapvar1
 	mapobj	0000,100<<2,space_viewCY,4000,colony_1,colony1_Istrat

@@ -14,6 +14,7 @@ level6_3					;LABEL OF LEVEL
 	mapwait	1000							;wait 1000 units
 
 	setrestart								;set a restart point if the player dies
+	setvar.n	mapforwardscale,199	; Stock pace for the opening waves.
 
 	start_65816
 	a8
@@ -282,6 +283,7 @@ startagain
 ;	map_SBtype12	8,-2,0,0
 	MAPWAIT	2500
 
+	setvar.n	mapforwardscale,0
 	mapplayermode	inspacenomove
 
 	mapwait	1500
@@ -330,6 +332,7 @@ startagain
 	mapwait	1500
 	
 	mapplayermode	inspace	
+	setvar.n	mapforwardscale,181	; Stock pace between the drive-bys.
 	mapmsg2		127
 	start_65816
 	s_and_var	B,pshipflags,#~psf_noctrl
@@ -453,6 +456,7 @@ startagain
 
 	MAPWAIT	2500
 
+	setvar.n	mapforwardscale,0
 	mapplayermode	inspacenomove
 	
 	mapwait	1500

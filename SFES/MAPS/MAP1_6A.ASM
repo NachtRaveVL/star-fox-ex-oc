@@ -81,6 +81,7 @@ map1_6a
 .ll	mapif	theenddead,.cont
 	mapgoto	.ll
 .cont
+	setvar.n	mapforwardscale,234
 
 	mapobj	0000,0200,-0125,2000,r_bu_7,hard180YR_Istrat
 	mapobj	0400,-200,-0125,2000,r_bu_7,hard180YR_Istrat
@@ -93,6 +94,7 @@ map1_6a
 
 	setrestart	restart1_6
 cont1_6
+	setvar.n	mapforwardscale,234
 
 	mapobj	0000,-0500,0000,4000,bu_6,hard180yr_Istrat
 	mapobj	0400,0500,0000,4000,bu_6,hard180yr_Istrat
@@ -396,6 +398,7 @@ boss1666
 	ENDC
 
 ; boss B robot test
+	setvar.n	mapforwardscale,0
 	mapobj	0000,0000,-1000,4000,boss_b_1,bossBrob_Istrat
 	mapwaitboss
 	markboss	boss16

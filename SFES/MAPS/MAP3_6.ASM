@@ -1,4 +1,5 @@
 map3_6
+	setvar.n	mapforwardscale,247
 	mapwait	1000
 	start_65816
 	lda	bgmspeed
@@ -259,6 +260,7 @@ map3_6
 	a8
 .donewithp2
 	end_65816
+	setvar.n	mapforwardscale,0
 	mapobj	0000,0000,2000,2500,boss_f_3,bossf_Istrat
 	mapwaitboss
 	mapif	chkeasteregg2,.hello

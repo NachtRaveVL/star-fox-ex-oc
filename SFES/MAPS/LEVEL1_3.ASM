@@ -14,6 +14,7 @@ level1_3
 	initlevel	1_3i2p,mstarwipe_circle
 ;	mapgoto	.start1
 .warpedout
+	setvar.n	mapforwardscale,162	; Stock pace through the ship approach.
 	
 	mapjsr	map1_3a	
 
@@ -80,6 +81,7 @@ level1_3
 	incmap	washent
 
 ;	setbg	1_3d
+	setvar.n	mapforwardscale,0
 	mapjsr	map1_3d			; washing machine room
 
 .fin

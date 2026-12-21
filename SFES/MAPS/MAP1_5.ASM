@@ -1,4 +1,5 @@
 map1_5
+	setvar.n	mapforwardscale,243
 	start_65816
 	a8
 	lda	colortrip
@@ -222,6 +223,7 @@ map1_5
 	IFNE	MSU1
 	mapmsuplay	boss1_5c,repeat
 	ENDC
+	setvar.n	mapforwardscale,0
 	mapobj	0000,0000,1000,3500,boss_b_1,bossb_Istrat
 	mapwaitboss
 	markboss	boss15
