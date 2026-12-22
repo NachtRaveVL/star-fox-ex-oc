@@ -3854,8 +3854,26 @@ ship3_strat
 ship3a_strat
 	s_start_strat
 
+	s_jmp_varAND	B,pshipflags2,#psf2_playerHP0,ship3c_init
+	s_playerctrl2	off
 	s_set_objtobeplayer	y
-	s_jmp_Zdistmore		x,y,#600,ship3_cont
+	jsr	ship3_center_srou
+
+	; Keep control after crossing the entrance plane, including at Z wrap.
+	s_set_objtobeplayer	y
+	a16
+	lda	al_worldz,x
+	sec
+	sbc.w	al_worldz,y
+	cmp	#600
+	a8
+	lbpl	ship3b_strat
+	; Let the ship and cockpit camera settle before swapping backgrounds.
+	s_jmp_varEQ	B,splayerflymode,#spfm_tonorm,ship3b_strat
+	s_jmp_alvarmore.w	W,y,al_worldx,#64,ship3b_strat
+	s_jmp_alvarless.w	W,y,al_worldx,#-64,ship3b_strat
+	s_jmp_alvarmore.w	W,y,al_worldy,#space_viewCY+64,ship3b_strat
+	s_jmp_alvarless.w	W,y,al_worldy,#space_viewCY-64,ship3b_strat
 	s_set_alsflag		x,colldisable
 	s_playerctrl	off
 	s_or_var		B,gameflags,#gf_stratdone1
@@ -3866,30 +3884,37 @@ ship3a_strat
 ship3_cont
 	s_jmp_varAND	B,pshipflags2,#psf2_playerHP0,ship3c_init
 	s_set_objtobeplayer	y
-	s_jmp_Zdistmore		x,y,#(200)<<4,ship3b_strat	; 250
-;	startbgm		$f1
+	s_jmp_Zdistmore		x,y,#(200)<<4,ship3b_strat
+	s_playerctrl2	off
+	jsr	ship3_center_srou
+	bra	ship3b_strat
+
+ship3_center_srou
+	lda	visualticks
+	beq	.centered
+.center
+	pha
 	s_achase_alvar.w	W,y,al_worldy,#space_viewCY,3
 	s_achase_alvar.w	W,y,al_worldx,#0,4
-	s_playerctrl2	on
-
-;------------------------------------------------
+	pla
+	dec	a
+	bne	.center
+.centered
 	s_or_var		B,pstratflags,#pstf_inseq
 	lda	superspeeddelay
 	cmp	#ktest
-	bne	.nin
-	sta	superspeeddelay
-	lda		splayerflymode
-	cmp		#spfm_inside
-	bne		.nin
-	lda		#spfm_tonorm
-	sta		splayerflymode
-	lda	#0
-	sta	hudrot+1	; OFF
-	jsl	changeviewmode_l
+	bne	.done
+	lda	splayerflymode
+	cmp	#spfm_inside
+	bne	.done
+	lda	#spfm_tonorm
+	sta	splayerflymode
+	stz	hudrot+1
 	phx
+	jsl	changeviewmode_l
 	plx
-.nin
-;------------------------------------------------
+.done
+	rts
 
 ship3b_strat
 	s_start_strat

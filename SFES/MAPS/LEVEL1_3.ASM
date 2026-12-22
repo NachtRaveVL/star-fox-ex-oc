@@ -14,7 +14,7 @@ level1_3
 	initlevel	1_3i2p,mstarwipe_circle
 ;	mapgoto	.start1
 .warpedout
-	setvar.n	mapforwardscale,162	; Stock pace through the ship approach.
+	setvar.n	mapforwardscale,247	; Stock pace through the Armada.
 	
 	mapjsr	map1_3a	
 

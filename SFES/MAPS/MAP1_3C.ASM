@@ -96,6 +96,7 @@ sphigh2	equ	6000
 
 	setbg	1_3b
 	initbg
+	setvar.n	mapforwardscale,229	; Stock pace inside the carrier.
 
 
 	incmap	1-3-t3
