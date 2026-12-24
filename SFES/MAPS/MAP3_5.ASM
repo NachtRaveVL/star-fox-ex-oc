@@ -22,7 +22,7 @@ high	=	-2000
 	initbg
 	setrestart
 .finn2
-	setvar.n	mapforwardscale,210
+	setvar.n	mapforwardscale,127	; Original Macbeth approach pace.
 	mapwait	500
 	start_65816
 	lda	bgmspeed

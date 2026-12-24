@@ -1,5 +1,5 @@
 map3_6
-	setvar.n	mapforwardscale,247
+	setvar.n	mapforwardscale,181	; Original Venom approach pace.
 	mapwait	1000
 	start_65816
 	lda	bgmspeed
