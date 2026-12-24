@@ -37,6 +37,7 @@
 	strats_start
 
 	incpublics	pcstrats.ext
+	extern	playerclearcolony_init
 
 ;*****************************************************************************
 set_playerClearbridge_l
@@ -1230,30 +1231,7 @@ set_playerclearcolony_l
 	rtl
 
 playerclearcolony_Istrat
-	s_playerctrl	off
-;	s_or_var		B,gameflags,#gf_noZremove
-	s_set_strat		x,playerclearcolony_strat
-	jsl			dupplayer_l
-	s_set_strat		y,pshipcolony_Istrat
-;	s_set_vartobeobj	viewtoobj,y
-;	s_set_var		B,viewtype,#viewtype_toobj
-playerclearcolony_strat
-	s_start_strat
-	lda	superspeeddelay
-	cmp	#ktest
-	bne	.no
-	lda		splayerflymode
-	cmp		#spfm_inside
-	bne		.no
-	lda		#spfm_tonorm
-	sta		splayerflymode
-	lda	#0
-	sta	hudrot+1	; OFF
-	jsl	changeviewmode_l
-.no
-
-	s_add_alvar		W,x,al_worldz,#medpspeed
-	s_end_strat	
+	jml	playerclearcolony_init
 
 
 ;*****************************************************************************

@@ -1867,15 +1867,87 @@ viewlb3move_srou
 	rts
 
 ;**********************************************************************************
+	public	playerclearcolony_init
+playerclearcolony_init
+	s_playerctrl	off
+	lda	#14
+	sta	psvar_byte1	; Start on the first elapsed video tick.
+;	s_or_var		B,gameflags,#gf_noZremove
+	s_set_strat		x,playerclearcolony_strat
+	jsl			dupplayer_l
+	s_set_strat		y,pshipcolony_Istrat
+;	s_set_vartobeobj	viewtoobj,y
+;	s_set_var		B,viewtype,#viewtype_toobj
+playerclearcolony_strat
+	s_start_strat
+	lda	superspeeddelay
+	cmp	#ktest
+	bne	.no
+	lda		splayerflymode
+	cmp		#spfm_inside
+	bne		.no
+	lda		#spfm_tonorm
+	sta		splayerflymode
+	lda	#0
+	sta	hudrot+1	; OFF
+	jsl	changeviewmode_l
+.no
+	; The original escape moves roughly once per 7.5 video ticks.
+	; Advance the map and the visible Arwing on the same clock.
+	lda	stratframeticks
+	asl	a
+	clc
+	adc	psvar_byte1
+	ldy	#0
+.count
+	cmp	#15
+	bcc	.timed
+	sbc	#15
+	iny
+	bra	.count
+.timed
+	sta	psvar_byte1
+	tya
+	sta	psvar_byte2	; The visible Arwing consumes these steps next.
+	beq	.done
+.step
+	s_add_alvar		W,x,al_worldz,#medpspeed
+	dey
+	bne	.step
+.done
+	s_end_strat
+
+
 pshipcolony_Istrat
 	s_start_strat
 	s_set_alvar	B,x,al_sbyte1,#1
 	s_set_strat	x,pshipcolony_strat
+	stz	al_stratstate,x
 	s_set_speed	x,#medpspeed
 	s_set_alsflag	x,shadow
 pshipcolony_strat
 	s_start_strat
-	
+	lda	psvar_byte2	; Elapsed escape steps from the player strategy.
+	beq	.done
+.step
+	pha
+	jsr	pshipcolony_step
+	bcs	.handoff
+	pla
+	dec	a
+	bne	.step
+.done
+	s_end_strat
+.handoff
+	pla
+	s_end_strat
+
+pshipcolony_step
+	shorta
+	longi
+	lda	al_stratstate,x
+	lbne	.straightstrat
+
 	s_copy_alvar2var	B,x,svar_byte1,al_rotx
 	s_scale_var		B,svar_byte1,1
 	s_achase_alvar		B,x,al_rotz,svar_byte1,4
@@ -1901,18 +1973,17 @@ pshipcolony_strat
 
 	s_gen_3dvecs		x,al_roty,al_rotx,al_speed
 	s_add_vecs2pos		x
-	s_end_strat
-
+	clc
+	rts
 
 .straight
-	s_set_strat	x,.straightstrat
+	inc	al_stratstate,x
 	s_set_vartobeobj	boostobj,x
 	boost_sprite
 	trigse		$32
 	s_set_speed		x,#120
 	s_set_alvar		B,x,al_sbyte1,#30
 .straightstrat
-	s_start_strat
 	s_achase_var		B,outvz+1,#0,4
 	s_achase_var		B,outvx+1,#0,4
 	s_achase_alvar		B,x,al_rotz,#0,4
@@ -1929,7 +2000,9 @@ pshipcolony_strat
 	s_copy_alvar2alvar	W,y,al_worldz,x,al_worldz
 	s_add_alvar		W,y,al_worldz,#120
 	s_set_strat		x,remove_Istrat
-	s_brl			.cont	
+	jsr	.cont
+	sec
+	rts
 
 
 

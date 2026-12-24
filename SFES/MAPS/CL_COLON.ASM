@@ -8,12 +8,14 @@ cl_colon
 
 	mapplayercantdie	
 	mapplayermode	toCslow
+	setvar.n	mapforwardscale,189	; Match the original door approach.
 
 
 	mapobjnomem	400,0,-60,4200,pipe_8_0,nocoll_Istrat
 	mapobjnomem	400+400,0,-60,4200,pipe_8_0,nocoll_Istrat
 	mapobjnomem	0,0,-60,4200,pipe_8,colonyexit_Istrat
 	mapwait		4000
+	setvar.n	mapforwardscale,0
 	start_65816
 	lda	#0
 	sta	hudrot+1
@@ -23,8 +25,7 @@ cl_colon
 	sta	stageclear
 .noclear
 	end_65816
-;pdist	=	((120/2)<<4)+20*pipescale
-pdist	=	960+(20*pipescale)
+pdist	=	940+(20*pipescale)
 
 	setbg	2_6b
 	initbg
@@ -35,13 +36,13 @@ pdist	=	960+(20*pipescale)
 	mappipewait	
 	mappipe	-69,100,-1,0,3
 	mappipewait	
-	mappipe	-80,140,0,1,0
+	mappipe	-80,141,0,1,0
 	mappipewait	
-	mappipe	-69,180,1,0,3
+	mappipe	-69,181,1,0,3
 	mappipewait	
-	mappipe	-40,210,2,1,2
+	mappipe	-49,196,2,1,2
 	mappipewait	
-	mappipe	0,221,3,0,5
+	mappipe	-1,218,3,0,5
 	mappipewait	
 	mappipe	40,221,3,0,4
 
@@ -53,12 +54,12 @@ pdist	=	960+(20*pipescale)
 	mappipewait	
 	mappipe	109,342,-1,1,3
 	mappipewait	
-	mappipe	80,371,-2,0,2
+	mappipe	80,373,-2,0,2
 	mappipewait	
 
-	mappipe	69,382,-3,0,3
-	mappipe	40,393,-2,1,2
-	mappipe	11,423,-1,1,2
+	mappipe	66,383,-3,0,3
+	mappipe	39,392,-2,1,2
+	mappipe	9,424,-1,1,2
 
 	mappipe	0,463,0,0,0
 	mappipewait	
